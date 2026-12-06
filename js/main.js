@@ -740,7 +740,7 @@ function renderHeroSlider() {
             <div class="hero-image-card hero-float-media">
               ${buildStoreMediaHTML(slide)}
               <div class="brand-seal-overlay">
-                <img src="assets/bluewell-logo.png" alt="Bluewell Ventures emblem">
+                <img src="assets/bluewell-logo.png?v=20261206b" alt="Bluewell Ventures emblem">
                 <span>Bluewell™<br>Estate Reserve</span>
               </div>
             </div>
@@ -1097,7 +1097,7 @@ function renderProductDetailPage() {
           <div class="detail-main-img">
             <img src="${product.image}" alt="${product.name}" id="detail-active-img">
             <div class="brand-seal-overlay">
-              <img src="assets/bluewell-logo.png" alt="Bluewell Ventures seal">
+              <img src="assets/bluewell-logo.png?v=20261206b" alt="Bluewell Ventures seal">
               <span>Estate Grade<br>Small-Batch</span>
             </div>
           </div>

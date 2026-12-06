@@ -18,7 +18,7 @@
   <rect x="232" y="65" width="336" height="52" rx="10" fill="#C6862E"/>
   <!-- Cream Label -->
   <rect x="272" y="150" width="256" height="335" rx="8" fill="#FAF4E8" stroke="#C6862E" stroke-width="2.5"/>
-  <image href="../assets/bluewell-logo.png" x="315" y="172" width="170" height="145" preserveAspectRatio="xMidYMid meet"/>
+  <image href="../assets/bluewell-logo.png?v=20261206b" x="315" y="172" width="170" height="145" preserveAspectRatio="xMidYMid meet"/>
   <line x1="310" y1="332" x2="490" y2="332" stroke="#C6862E" stroke-width="1.2"/>
   <text x="400" y="362" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="bold" fill="#1C1512" letter-spacing="1.2">DARJEELING FIRST FLUSH</text>
   <text x="400" y="386" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="bold" fill="#1E3F2F" letter-spacing="2">ROYAL BLACK WHOLE-LEAF TEA</text>

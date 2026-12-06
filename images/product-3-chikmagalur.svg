@@ -18,7 +18,7 @@
   <line x1="250" y1="115" x2="550" y2="115" stroke="#C6862E" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="0.5"/>
   <!-- Gold-Trimmed Cream Label -->
   <rect x="268" y="150" width="264" height="335" rx="8" fill="#F8EED9" stroke="#C6862E" stroke-width="2.5"/>
-  <image href="../assets/bluewell-logo.png" x="315" y="172" width="170" height="145" preserveAspectRatio="xMidYMid meet"/>
+  <image href="../assets/bluewell-logo.png?v=20261206b" x="315" y="172" width="170" height="145" preserveAspectRatio="xMidYMid meet"/>
   <line x1="310" y1="332" x2="490" y2="332" stroke="#C6862E" stroke-width="1.2"/>
   <text x="400" y="362" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="bold" fill="#1C1512" letter-spacing="1.2">CHIKMAGALUR ARABICA</text>
   <text x="400" y="386" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="bold" fill="#8C5818" letter-spacing="2">MEDIUM ROAST COFFEE POWDER</text>
