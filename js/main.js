@@ -23,6 +23,10 @@ function refreshStoreState() {
       STORE_CONFIG.supportEmail = 'support@bluewellventures.in';
       migrated = true;
     }
+    if (String(STORE_CONFIG.customDomain || '').trim().toLowerCase() === 'bluewellventure.in') {
+      STORE_CONFIG.customDomain = 'bluewellventures.in';
+      migrated = true;
+    }
     if (String(STORE_CONFIG.whatsappNumber || '').replace(/\D/g, '') === '918130350101') {
       STORE_CONFIG.whatsappNumber = '';
       STORE_CONFIG.whatsappDisplay = '';
@@ -1557,7 +1561,7 @@ function renderCartPage() {
 
           <label class="consent-box" for="cust-consent">
             <input type="checkbox" id="cust-consent" required ${checkoutDraftState.consent ? 'checked' : ''}>
-            <span>I consent to Bluewell Ventures (${STORE_CONFIG.supportEmail || 'support@bluewellventures.in'}) using my contact and delivery details solely to process and fulfill this order in accordance with our <a href="privacy-policy.html" target="_blank" style="text-decoration:underline; color:var(--primary); font-weight:700;">Privacy Policy</a>.</span>
+            <span>I agree to the <a href="terms-and-conditions.html" target="_blank" style="text-decoration:underline; color:var(--primary); font-weight:700;">Terms &amp; Conditions</a> and consent to Bluewell Ventures (${STORE_CONFIG.supportEmail || 'support@bluewellventures.in'}) processing my order details per our <a href="privacy-policy.html" target="_blank" style="text-decoration:underline; color:var(--primary); font-weight:700;">Privacy Policy</a>.</span>
           </label>
 
           <button type="submit" class="btn btn-primary btn-block" style="min-height: 52px; font-size: 1.02rem;">
@@ -1863,7 +1867,7 @@ function renderAdminPage() {
         </div>
         <div class="stat-card">
           <span>Support &amp; GoDaddy Domain</span>
-          <h3 style="font-size:1.2rem; word-break:break-all;">${STORE_CONFIG.customDomain || 'bluewellventure.in'}</h3>
+          <h3 style="font-size:1.2rem; word-break:break-all;">${STORE_CONFIG.customDomain || 'bluewellventures.in'}</h3>
           <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.3rem;">Email: <strong>${STORE_CONFIG.supportEmail}</strong></p>
         </div>
       </div>
@@ -1925,7 +1929,7 @@ function renderAdminPage() {
               </div>
               <div class="form-group">
                 <label for="cfg-domain">Custom Domain (GoDaddy)</label>
-                <input type="text" id="cfg-domain" class="form-control" value="${STORE_CONFIG.customDomain || 'bluewellventure.in'}">
+                <input type="text" id="cfg-domain" class="form-control" value="${STORE_CONFIG.customDomain || 'bluewellventures.in'}">
               </div>
             </div>
             <div class="form-group">

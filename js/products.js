@@ -140,7 +140,7 @@ const DEFAULT_STORE_CONFIG = {
   whatsappNumber: "",
   whatsappDisplay: "",
   supportEmail: "support@bluewellventures.in",
-  customDomain: "bluewellventure.in",
+  customDomain: "bluewellventures.in",
   upiId: "Krishnaraj35353@ibl",
   upiQrImage: "assets/bluewell-upi-qr.svg",
   freeShippingThreshold: 999,
@@ -204,10 +204,14 @@ function getStoreConfig() {
           ? DEFAULT_STORE_CONFIG.supportEmail
           : parsed.supportEmail;
         const cleanWa = parsed.whatsappNumber === '918130350101' ? '' : (parsed.whatsappNumber || '');
+        const cleanDomain = (!parsed.customDomain || parsed.customDomain === 'bluewellventure.in')
+          ? DEFAULT_STORE_CONFIG.customDomain
+          : parsed.customDomain;
         return {
           ...DEFAULT_STORE_CONFIG,
           ...parsed,
           supportEmail: cleanEmail,
+          customDomain: cleanDomain,
           whatsappNumber: cleanWa,
           whatsappDisplay: cleanWa ? (parsed.whatsappDisplay || '') : '',
           upiId: parsed.upiId || DEFAULT_STORE_CONFIG.upiId,
