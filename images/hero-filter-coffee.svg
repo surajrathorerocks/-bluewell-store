@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <radialGradient id="studioSpot" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0%" stop-color="#4A2F20"/>
+      <stop offset="55%" stop-color="#241711"/>
+      <stop offset="100%" stop-color="#130C09"/>
+    </radialGradient>
+    <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="0.8">
+      <stop offset="0%" stop-color="#F3CE7A"/>
+      <stop offset="45%" stop-color="#C98A32"/>
+      <stop offset="100%" stop-color="#7B4C13"/>
+    </linearGradient>
+    <radialGradient id="cremaGrad" cx="0.45" cy="0.45" r="0.55">
+      <stop offset="0%" stop-color="#E7B575"/>
+      <stop offset="65%" stop-color="#9A5B2A"/>
+      <stop offset="100%" stop-color="#4A2512"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#studioSpot)"/>
+  <ellipse cx="400" cy="495" rx="310" ry="42" fill="#0B0705" opacity="0.85"/>
+
+  <!-- Warm halo behind cup -->
+  <circle cx="400" cy="275" r="190" fill="#EAB65B" opacity="0.1"/>
+
+  <!-- Steam ribbons -->
+  <g fill="none" stroke="#F7F2E7" stroke-linecap="round" opacity="0.32">
+    <path d="M355 215 Q335 165 365 120 Q390 85 365 55" stroke-width="6"/>
+    <path d="M405 205 Q430 155 398 110 Q375 75 405 45" stroke-width="5"/>
+    <path d="M450 220 Q470 175 442 135 Q425 105 448 75" stroke-width="4"/>
+  </g>
+
+  <!-- Brass Dabarah & Tumbler -->
+  <ellipse cx="400" cy="462" rx="150" ry="34" fill="url(#brassGrad)" stroke="#FCE09B" stroke-width="2" stroke-opacity="0.5"/>
+  <ellipse cx="400" cy="454" rx="134" ry="25" fill="#7D4C14"/>
+
+  <path d="M295 258 L505 258 L480 452 Q400 472 320 452 Z" fill="url(#brassGrad)"/>
+  <ellipse cx="400" cy="258" rx="105" ry="26" fill="#F5D383"/>
+  <ellipse cx="400" cy="258" rx="95" ry="21" fill="url(#cremaGrad)"/>
+
+  <!-- Crema foam bubbles -->
+  <g fill="#F8DFB4" opacity="0.42">
+    <circle cx="370" cy="254" r="5"/>
+    <circle cx="385" cy="262" r="3"/>
+    <circle cx="425" cy="255" r="4"/>
+    <circle cx="408" cy="249" r="2.5"/>
+  </g>
+
+  <!-- Scattered roasted coffee beans -->
+  <g fill="#2F1C12" stroke="#5A3927" stroke-width="1.5">
+    <ellipse cx="195" cy="472" rx="18" ry="12" transform="rotate(-22 195 472)"/>
+    <ellipse cx="236" cy="495" rx="16" ry="11" transform="rotate(18 236 495)"/>
+    <ellipse cx="575" cy="480" rx="19" ry="12" transform="rotate(28 575 480)"/>
+    <ellipse cx="622" cy="458" rx="16" ry="11" transform="rotate(-35 622 458)"/>
+    <ellipse cx="605" cy="505" rx="15" ry="10" transform="rotate(10 605 505)"/>
+  </g>
+</svg>

@@ -3,55 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Product Details | Bluewell Ventures</title>
-  <meta name="description" content="View tasting notes, weight options, brewing guides and place your order directly via WhatsApp or UPI.">
+  <title>Coffee Powder & Estate Tea Details | Bluewell Ventures</title>
+  <meta name="description" content="Select coffee powder grind size, pack weight, and view brewing rituals for Bluewell Ventures Indian coffee and tea.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bluewell Ventures">
+  <meta property="og:title" content="Coffee Powder & Estate Tea Details | Bluewell Ventures">
+  <meta property="og:description" content="Select coffee powder grind size, pack weight, and view brewing rituals for Bluewell Ventures Indian coffee and tea.">
+  <meta property="og:image" content="https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=1200&q=80">
+  <meta property="og:image:alt" content="Sample coffee image for Bluewell Ventures">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-store-theme="tea-house">
 
   <div class="announcement-bar">
-    ⚡ <strong>Launch Special:</strong> Free Express Shipping on orders over ₹999 | Code: <strong>BLUEWELL10</strong> for 10% Off
+    <span>☕ <strong>Small-Batch Indian Roastery &amp; Tea House:</strong> Freshly ground coffee powders &amp; estate teas from ₹429 • <strong>Free Delivery on ₹999+</strong></span>
+    <a href="shop.html" class="announcement-cta">Shop Blends →</a>
   </div>
 
   <header class="site-header">
     <div class="container">
-      <div class="nav-wrapper">
-        <a href="index.html" class="brand-logo">Bluewell<span>Ventures</span></a>
-        <ul class="nav-links">
-          <li><a href="index.html">Home</a></li>
-          <li><a href="shop.html" class="active">Shop All</a></li>
-          <li><a href="shop.html?cat=coffee">Coffee</a></li>
-          <li><a href="shop.html?cat=tea">Tea</a></li>
-          <li><a href="about.html">Our Story</a></li>
-          <li><a href="contact.html">Contact</a></li>
-        </ul>
+      <div class="header-main">
+        <div class="header-left">
+          <button type="button" class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false">☰</button>
+          <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="shop.html" class="active">Shop All</a></li>
+            <li><a href="shop.html?cat=coffee">Coffee Powder</a></li>
+            <li><a href="shop.html?cat=tea">Estate Tea</a></li>
+            <li><a href="about.html">Our Story</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div class="header-center">
+          <a href="index.html" class="brand-logo" aria-label="Bluewell Ventures home">
+            <img src="assets/bluewell-logo.png" alt="Bluewell leaf emblem, wordmark, and trademark">
+            <sup class="brand-tm">™</sup>
+          </a>
+        </div>
         <div class="nav-actions">
+          <button type="button" class="icon-action-btn" data-open-search aria-label="Search blends">🔍</button>
           <a href="cart.html" class="cart-icon-btn" aria-label="View Shopping Bag">
             🛒
             <span class="cart-badge">0</span>
           </a>
-          <button type="button" class="mobile-menu-toggle">☰</button>
         </div>
       </div>
     </div>
   </header>
 
   <div class="mobile-overlay"></div>
-  <aside class="mobile-nav">
+  <aside class="mobile-nav" aria-label="Mobile Navigation">
     <div class="mobile-nav-header">
-      <span class="brand-logo">Bluewell<span>.</span></span>
-      <button type="button" class="close-menu-btn">✕</button>
+      <span class="brand-logo">Bluewell<span>™</span></span>
+      <button type="button" class="close-menu-btn" aria-label="Close navigation menu">✕</button>
     </div>
     <ul class="mobile-nav-links">
       <li><a href="index.html">Home</a></li>
-      <li><a href="shop.html">Shop All Blends</a></li>
-      <li><a href="shop.html?cat=coffee">Estate Coffees</a></li>
-      <li><a href="shop.html?cat=tea">Specialty Teas</a></li>
+      <li><a href="shop.html" class="active">Shop All Blends</a></li>
+      <li><a href="shop.html?cat=coffee">Estate Coffee Powders</a></li>
+      <li><a href="shop.html?cat=tea">Single-Estate Teas</a></li>
       <li><a href="about.html">Our Story</a></li>
-      <li><a href="contact.html">Contact Us</a></li>
+      <li><a href="contact.html">Support &amp; Contact</a></li>
     </ul>
   </aside>
 
@@ -61,19 +76,48 @@
     </div>
   </main>
 
-  <a href="https://wa.me/919876543210?text=Hello%20Bluewell%20Ventures,%20I%20have%20a%20question%20about%20this%20product!" target="_blank" class="floating-whatsapp" aria-label="Chat on WhatsApp">
-    💬
-  </a>
-
   <footer class="site-footer">
     <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h4>Bluewell Ventures™</h4>
+          <p style="font-size:0.9rem; line-height: 1.7;">Artisanal Indian coffee powders and single-estate whole-leaf teas crafted for discerning home brewers.</p>
+          <p style="margin-top:0.85rem; font-size:0.84rem;">Support Email: <a href="mailto:support@bluewellventures.in" data-store-email style="text-decoration:underline;">support@bluewellventures.in</a></p>
+        </div>
+        <div class="footer-col">
+          <h4>Catalog</h4>
+          <ul>
+            <li><a href="shop.html">All Blends</a></li>
+            <li><a href="shop.html?cat=coffee">Artisanal Coffee Powder</a></li>
+            <li><a href="shop.html?cat=tea">Single-Estate Tea</a></li>
+            <li><a href="cart.html">Your Tasting Bag</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>House</h4>
+          <ul>
+            <li><a href="about.html">Our Roastery Story</a></li>
+            <li><a href="contact.html">Contact &amp; Wholesale</a></li>
+            <li><a href="privacy-policy.html">Privacy Policy</a></li>
+            <li><a href="admin.html">Admin Operations</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Shipping &amp; Orders</h4>
+          <p style="font-size:0.85rem; line-height: 1.6; margin-bottom: 0.75rem;">₹70 flat delivery below ₹999; complimentary delivery on ₹999+. Orders are verified for fresh stock prior to payment capture.</p>
+          <div style="background: rgba(255,252,247,0.06); padding: 0.6rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.78rem; border: 1px solid rgba(234,182,91,0.2);">
+            5 Grind Options • Transparent Pricing • Estate Sourced
+          </div>
+        </div>
+      </div>
       <div class="footer-bottom">
-        &copy; 2026 Bluewell Ventures. Pure Estate Indian Brews.
+        &copy; 2026 Bluewell Ventures (Sole Proprietorship). All Rights Reserved.
       </div>
     </div>
   </footer>
 
-  <script src="js/products.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/products.js?v=20261206"></script>
+  <script src="js/backend-client.js"></script>
+  <script src="js/main.js?v=20261206"></script>
 </body>
 </html>

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="skyMist" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#1E3F2F"/>
+      <stop offset="45%" stop-color="#2D5A42"/>
+      <stop offset="100%" stop-color="#14281D"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.78" cy="0.22" r="0.45">
+      <stop offset="0%" stop-color="#F6D58E" stop-opacity="0.65"/>
+      <stop offset="45%" stop-color="#C6862E" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#1E3F2F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#274E3A"/>
+      <stop offset="100%" stop-color="#173123"/>
+    </linearGradient>
+    <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A3B2A"/>
+      <stop offset="100%" stop-color="#0E2117"/>
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A8B5E"/>
+      <stop offset="100%" stop-color="#1B462B"/>
+    </linearGradient>
+    <radialGradient id="cherryGrad" cx="0.35" cy="0.3" r="0.65">
+      <stop offset="0%" stop-color="#F26A4B"/>
+      <stop offset="55%" stop-color="#B82924"/>
+      <stop offset="100%" stop-color="#6B100E"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#skyMist)"/>
+  <rect width="800" height="600" fill="url(#sunGlow)"/>
+
+  <!-- Distant misty Chikmagalur hills -->
+  <path d="M0 320 Q180 230 390 295 T800 260 L800 600 L0 600 Z" fill="url(#hillBack)" opacity="0.85"/>
+  <path d="M0 370 Q240 310 470 365 T800 330 L800 600 L0 600 Z" fill="url(#hillFront)"/>
+
+  <!-- Morning mist band -->
+  <ellipse cx="400" cy="340" rx="460" ry="45" fill="#F7F2E7" opacity="0.09"/>
+  <ellipse cx="220" cy="290" rx="280" ry="30" fill="#F7F2E7" opacity="0.07"/>
+
+  <!-- Foreground coffee branch & glossy leaves -->
+  <path d="M-20 480 Q210 430 430 360 Q580 315 740 295" fill="none" stroke="#3E2A1E" stroke-width="11" stroke-linecap="round"/>
+  <path d="M220 422 Q290 360 350 310" fill="none" stroke="#3E2A1E" stroke-width="6" stroke-linecap="round"/>
+  <path d="M430 360 Q495 405 565 445" fill="none" stroke="#3E2A1E" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Coffee plant leaves -->
+  <g fill="url(#leafGrad)" stroke="#72B582" stroke-width="1.2" stroke-opacity="0.4">
+    <path d="M120 448 C95 380 155 320 230 350 C205 415 160 445 120 448 Z"/>
+    <path d="M245 412 C230 335 300 275 375 305 C355 375 300 410 245 412 Z"/>
+    <path d="M360 355 C355 275 435 225 510 258 C485 325 425 358 360 355 Z"/>
+    <path d="M510 328 C535 255 615 225 685 268 C645 325 575 345 510 328 Z"/>
+    <path d="M455 372 C500 390 545 450 515 515 C455 485 435 425 455 372 Z"/>
+    <path d="M265 435 C310 450 345 510 310 568 C255 538 240 480 265 435 Z"/>
+    <path d="M600 318 C655 340 695 405 660 465 C605 438 585 375 600 318 Z"/>
+  </g>
+
+  <!-- Leaf midribs -->
+  <g stroke="#9DD4A8" stroke-width="1.4" stroke-opacity="0.45" fill="none">
+    <path d="M128 442 Q175 390 220 356"/>
+    <path d="M254 405 Q310 350 364 312"/>
+    <path d="M368 349 Q435 298 498 265"/>
+    <path d="M518 323 Q595 285 672 272"/>
+  </g>
+
+  <!-- Ripe crimson coffee cherries -->
+  <g>
+    <circle cx="235" cy="424" r="19" fill="url(#cherryGrad)"/>
+    <circle cx="262" cy="436" r="18" fill="url(#cherryGrad)"/>
+    <circle cx="215" cy="446" r="17" fill="url(#cherryGrad)"/>
+    <circle cx="425" cy="368" r="20" fill="url(#cherryGrad)"/>
+    <circle cx="454" cy="356" r="18" fill="url(#cherryGrad)"/>
+    <circle cx="440" cy="390" r="17" fill="url(#cherryGrad)"/>
+    <circle cx="578" cy="316" r="17" fill="url(#cherryGrad)"/>
+    <circle cx="602" cy="328" r="16" fill="url(#cherryGrad)"/>
+  </g>
+
+  <!-- Subtle cherry highlights -->
+  <g fill="#FFD5C2" opacity="0.55">
+    <circle cx="229" cy="417" r="4"/>
+    <circle cx="256" cy="429" r="3.5"/>
+    <circle cx="418" cy="360" r="4.5"/>
+    <circle cx="448" cy="349" r="3.5"/>
+    <circle cx="573" cy="309" r="3.5"/>
+  </g>
+
+  <!-- Floating golden pollen/sunlight particles -->
+  <g fill="#EAB65B" opacity="0.5">
+    <circle cx="610" cy="145" r="3"/>
+    <circle cx="540" cy="180" r="2"/>
+    <circle cx="670" cy="195" r="2.5"/>
+    <circle cx="490" cy="130" r="2"/>
+  </g>
+</svg>

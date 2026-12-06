@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#221712"/>
+      <stop offset="55%" stop-color="#382419"/>
+      <stop offset="100%" stop-color="#18100C"/>
+    </linearGradient>
+    <linearGradient id="pouch3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B281E"/>
+      <stop offset="50%" stop-color="#291B14"/>
+      <stop offset="100%" stop-color="#1A110C"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg3)"/>
+  <circle cx="170" cy="460" r="190" fill="#C6862E" opacity="0.12"/>
+  <!-- Coffee Pouch -->
+  <rect x="230" y="65" width="340" height="470" rx="22" fill="url(#pouch3)" stroke="#EAB65B" stroke-width="2" stroke-opacity="0.5"/>
+  <line x1="250" y1="115" x2="550" y2="115" stroke="#C6862E" stroke-width="2" stroke-dasharray="6,4" stroke-opacity="0.5"/>
+  <!-- Gold-Trimmed Cream Label -->
+  <rect x="268" y="150" width="264" height="335" rx="8" fill="#F8EED9" stroke="#C6862E" stroke-width="2.5"/>
+  <image href="../assets/bluewell-logo.png" x="315" y="172" width="170" height="145" preserveAspectRatio="xMidYMid meet"/>
+  <line x1="310" y1="332" x2="490" y2="332" stroke="#C6862E" stroke-width="1.2"/>
+  <text x="400" y="362" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="bold" fill="#1C1512" letter-spacing="1.2">CHIKMAGALUR ARABICA</text>
+  <text x="400" y="386" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="bold" fill="#8C5818" letter-spacing="2">MEDIUM ROAST COFFEE POWDER</text>
+  <text x="400" y="418" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#5A5046" letter-spacing="1">SALTED CARAMEL • CITRUS ZEST • ALMOND</text>
+  <rect x="325" y="438" width="150" height="26" rx="13" fill="#1C1512"/>
+  <text x="400" y="455" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#EAB65B" letter-spacing="1">BABA BUDANGIRI</text>
+</svg>

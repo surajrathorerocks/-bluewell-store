@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1C130E"/>
+      <stop offset="55%" stop-color="#2E1E15"/>
+      <stop offset="100%" stop-color="#150E0A"/>
+    </linearGradient>
+    <linearGradient id="pouch1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C8A27A"/>
+      <stop offset="50%" stop-color="#A87E53"/>
+      <stop offset="100%" stop-color="#7E5936"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg1)"/>
+  <circle cx="650" cy="140" r="180" fill="#C6862E" opacity="0.12"/>
+  <!-- Coffee Pouch -->
+  <rect x="230" y="65" width="340" height="470" rx="22" fill="url(#pouch1)" stroke="#EAB65B" stroke-width="2" stroke-opacity="0.45"/>
+  <line x1="250" y1="115" x2="550" y2="115" stroke="#5C3E23" stroke-width="3" stroke-dasharray="6,4"/>
+  <!-- Cream Label -->
+  <rect x="268" y="150" width="264" height="335" rx="8" fill="#FAF4E8" stroke="#C6862E" stroke-width="2.5"/>
+  <rect x="275" y="157" width="250" height="321" rx="5" fill="none" stroke="#C6862E" stroke-width="0.8" stroke-opacity="0.6"/>
+  <!-- Embedded Bluewell Logo -->
+  <image href="../assets/bluewell-logo.png" x="315" y="172" width="170" height="145" preserveAspectRatio="xMidYMid meet"/>
+  <line x1="310" y1="332" x2="490" y2="332" stroke="#C6862E" stroke-width="1.2"/>
+  <text x="400" y="362" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#1C1512" letter-spacing="1.5">MONSOON MALABAR</text>
+  <text x="400" y="386" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-weight="bold" fill="#8C5818" letter-spacing="2">DARK ROAST COFFEE POWDER</text>
+  <text x="400" y="418" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#5A5046" letter-spacing="1">DARK CHOCOLATE • SMOKY SPICE • HAZELNUT</text>
+  <rect x="335" y="438" width="130" height="26" rx="13" fill="#1E3F2F"/>
+  <text x="400" y="455" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#FAF4E8" letter-spacing="1">100% ARABICA</text>
+</svg>

@@ -3,20 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Portal — Orders & Operations | Bluewell Ventures</title>
+  <title>Store Admin & Catalog Manager | Bluewell Ventures</title>
+  <meta name="description" content="Manage products, pack weights, product images, COD toggle, WhatsApp OTP, and Apper backend settings for Bluewell Ventures.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bluewell Ventures">
+  <meta property="og:title" content="Store Admin & Catalog Manager | Bluewell Ventures">
+  <meta property="og:description" content="Manage products, pack weights, product images, COD toggle, WhatsApp OTP, and Apper backend settings for Bluewell Ventures.">
+  <meta property="og:image" content="https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=1200&q=80">
+  <meta property="og:image:alt" content="Sample coffee image for Bluewell Ventures">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body style="background-color: #F4F1EA;">
+<body data-store-theme="tea-house">
 
-  <header class="site-header" style="background-color: #fff;">
-    <div class="container">
-      <div class="nav-wrapper">
-        <a href="index.html" class="brand-logo">Bluewell<span>Admin</span></a>
-        <div style="display:flex; align-items:center; gap: 1rem;">
-          <a href="index.html" class="btn btn-outline" style="min-height: 40px; padding: 0.4rem 1rem; font-size: 0.85rem;">View Storefront →</a>
+  <header class="site-header">
+    <div class="navigation-row">
+      <div class="container">
+        <div class="nav-wrapper">
+          <a href="index.html" class="brand-logo" aria-label="Bluewell Ventures Admin">
+            Bluewell<span>Admin™</span>
+          </a>
+          <div class="nav-actions">
+            <a href="https://preview--pico-bluewell-ventures.apper.so" target="_blank" rel="noopener" class="btn btn-primary" style="min-height: 40px; padding: 0.45rem 1.1rem; font-size: 0.85rem;">
+              Open Live Apper Console ↗
+            </a>
+            <a href="index.html" class="btn btn-outline" style="min-height: 40px; padding: 0.45rem 1.1rem; font-size: 0.85rem;">
+              View Storefront →
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -24,55 +41,31 @@
 
   <main class="section">
     <div class="container">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
         <div>
-          <h1>Store Operations & Orders</h1>
-          <p style="color: var(--text-muted);">Real-time orders stored securely in your browser's LocalStorage.</p>
-        </div>
-        <button type="button" class="btn btn-outline" onclick="clearAllOrders()" style="color:#B3261E; border-color:#B3261E; min-height:40px;">
-          Clear Test Orders
-        </button>
-      </div>
-
-      <!-- Live Metrics Overview -->
-      <div class="admin-stats-grid">
-        <div class="stat-card">
-          <span>Total Orders Received</span>
-          <h3 id="admin-total-orders">0</h3>
-        </div>
-        <div class="stat-card">
-          <span>Gross Revenue</span>
-          <h3 id="admin-total-revenue">₹0</h3>
-        </div>
-        <div class="stat-card">
-          <span>Store Status</span>
-          <h3 style="color:var(--success); font-size:1.4rem; margin-top:0.7rem;">● Online & Accepting Orders</h3>
+          <span style="color:var(--accent); font-weight:700; text-transform:uppercase; letter-spacing:1.5px; font-size:0.78rem;">Catalog CRUD • Payment Gateway • Shiprocket Dispatch</span>
+          <h1>Bluewell Ventures — Store &amp; Catalog Manager</h1>
+          <p style="color: var(--text-muted);">Add or delete coffee/tea items, change product photos, configure payment gateway &amp; Shiprocket settings, and sync with your Apper backend (Data Store <code>5797</code>).</p>
         </div>
       </div>
 
-      <!-- Orders Table -->
-      <div class="table-responsive">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Order ID</th>
-              <th>Date & Time</th>
-              <th>Customer</th>
-              <th>Pack & Weights</th>
-              <th>Total & Method</th>
-              <th>Status</th>
-              <th>Direct Action</th>
-            </tr>
-          </thead>
-          <tbody id="admin-orders-content">
-            <!-- Rendered by js/main.js -->
-          </tbody>
-        </table>
-      </div>
+      <!-- Populated dynamically by renderAdminPage() in js/main.js -->
+      <div id="admin-interactive-workspace"></div>
     </div>
   </main>
 
-  <script src="js/products.js"></script>
-  <script src="js/main.js"></script>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        &copy; 2026 Bluewell Ventures • Support: <a href="mailto:support@bluewellventures.in" style="text-decoration:underline;">support@bluewellventures.in</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/products.js?v=20261206"></script>
+  <script src="js/backend-client.js"></script>
+  <script src="js/integrations.js?v=20261206"></script>
+  <script src="js/main.js?v=20261206"></script>
+
 </body>
 </html>

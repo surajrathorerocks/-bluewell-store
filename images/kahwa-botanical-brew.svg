@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <radialGradient id="kahwaBg" cx="0.5" cy="0.42" r="0.6">
+      <stop offset="0%" stop-color="#52311A"/>
+      <stop offset="55%" stop-color="#2D1A10"/>
+      <stop offset="100%" stop-color="#170E09"/>
+    </radialGradient>
+    <linearGradient id="goldTea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7C95B"/>
+      <stop offset="55%" stop-color="#D9822B"/>
+      <stop offset="100%" stop-color="#9B4D14"/>
+    </linearGradient>
+    <linearGradient id="glassRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF9" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#FFFDF9" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#kahwaBg)"/>
+  <circle cx="400" cy="300" r="210" fill="#F2B84B" opacity="0.12"/>
+  <ellipse cx="400" cy="488" rx="260" ry="36" fill="#0C0704" opacity="0.8"/>
+
+  <!-- Rising aroma -->
+  <g fill="none" stroke="#FFF4DC" stroke-linecap="round" opacity="0.3">
+    <path d="M365 205 Q348 155 375 110 Q395 75 372 48" stroke-width="5"/>
+    <path d="M418 195 Q440 148 412 102 Q390 70 418 42" stroke-width="5"/>
+  </g>
+
+  <!-- Glass Cup Handle -->
+  <path d="M495 275 C565 275 565 395 485 405" fill="none" stroke="url(#glassRim)" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Glass Body -->
+  <path d="M290 235 L510 235 L485 445 Q400 475 315 445 Z" fill="#FFFDF9" fill-opacity="0.14" stroke="url(#glassRim)" stroke-width="3"/>
+  <!-- Golden Saffron Tea Liquor -->
+  <path d="M300 278 L500 278 L479 440 Q400 468 321 440 Z" fill="url(#goldTea)" opacity="0.92"/>
+  <ellipse cx="400" cy="278" rx="100" ry="18" fill="#FFE08C"/>
+
+  <!-- Floating Saffron Strands & Slivered Almonds -->
+  <g stroke="#B8241C" stroke-width="2.5" stroke-linecap="round">
+    <path d="M365 276 Q380 270 392 278"/>
+    <path d="M405 274 Q420 282 435 274"/>
+    <path d="M385 284 Q402 288 414 281"/>
+  </g>
+  <g fill="#FFF5DF">
+    <ellipse cx="378" cy="278" rx="10" ry="4" transform="rotate(-14 378 278)"/>
+    <ellipse cx="422" cy="282" rx="9" ry="4" transform="rotate(20 422 282)"/>
+  </g>
+
+  <!-- Botanical leaves & cardamom pods on table -->
+  <path d="M165 485 C140 435 190 395 245 420 C225 465 195 485 165 485 Z" fill="#3B7A4B"/>
+  <path d="M565 485 C590 435 645 405 685 435 C655 478 605 492 565 485 Z" fill="#3B7A4B"/>
+  <ellipse cx="245" cy="492" rx="14" ry="8" fill="#6F9447" transform="rotate(-15 245 492)"/>
+  <ellipse cx="545" cy="492" rx="14" ry="8" fill="#6F9447" transform="rotate(25 545 492)"/>
+</svg>

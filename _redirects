@@ -1,0 +1,4 @@
+# Cloudflare Pages / Netlify Redirects for bluewellventure.in
+https://www.bluewellventure.in/* https://bluewellventure.in/:splat 301!
+http://bluewellventure.in/* https://bluewellventure.in/:splat 301!
+http://www.bluewellventure.in/* https://bluewellventure.in/:splat 301!

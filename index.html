@@ -3,56 +3,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bluewell Ventures | Artisanal Specialty Tea & Estate Coffee India</title>
-  <meta name="description" content="Sip extraordinary single-estate Darjeeling teas and artisanal Monsoon Malabar coffees. Freshly sealed, ethically sourced, and delivered fast across India.">
+  <title>Bluewell Ventures | Artisanal Indian Coffee Powder & Estate Tea</title>
+  <meta name="description" content="Explore freshly ground Indian estate coffee powders and single-estate teas from Bluewell Ventures. Compare tasting notes, grind options, and pack weights.">
   
-  <!-- Open Graph / WhatsApp Sharing -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Bluewell Ventures | Specialty Tea & Coffee">
-  <meta property="og:description" content="Bold urban brew culture. Fresh estate coffee and artisan whole-leaf tea delivered across India.">
+  <meta property="og:site_name" content="Bluewell Ventures">
+  <meta property="og:title" content="Bluewell Ventures | Artisanal Indian Coffee Powder & Estate Tea">
+  <meta property="og:description" content="Explore freshly ground Indian estate coffee powders and single-estate teas from Bluewell Ventures. Compare tasting notes, grind options, and pack weights.">
   <meta property="og:image" content="https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=1200&q=80">
-  
+  <meta property="og:image:alt" content="Sample coffee image for Bluewell Ventures">
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
   
   <!-- Stylesheet -->
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-store-theme="tea-house">
 
   <!-- Top Announcement Bar -->
   <div class="announcement-bar">
-    ⚡ <strong>Launch Special:</strong> Free Express Shipping on orders over ₹999 | Code: <strong>BLUEWELL10</strong> for 10% Off
+    <span>☕ <strong>Small-Batch Indian Roastery &amp; Tea House:</strong> Freshly ground coffee powders &amp; estate teas from ₹429 • <strong>Free Delivery on ₹999+</strong></span>
+    <a href="shop.html" class="announcement-cta">Shop Blends →</a>
   </div>
 
   <!-- Header -->
   <header class="site-header">
     <div class="container">
-      <div class="nav-wrapper">
-        <a href="index.html" class="brand-logo">
-          Bluewell<span>Ventures</span>
-        </a>
-
-        <!-- Desktop Navigation -->
-        <ul class="nav-links">
-          <li><a href="index.html" class="active">Home</a></li>
-          <li><a href="shop.html">Shop All</a></li>
-          <li><a href="shop.html?cat=coffee">Coffee</a></li>
-          <li><a href="shop.html?cat=tea">Tea</a></li>
-          <li><a href="about.html">Our Story</a></li>
-          <li><a href="contact.html">Contact</a></li>
-        </ul>
-
+      <div class="header-main">
+        <div class="header-left">
+          <button type="button" class="mobile-menu-toggle" aria-label="Open Navigation Menu" aria-expanded="false">
+            ☰
+          </button>
+          <ul class="nav-links">
+            <li><a href="index.html" class="active">Home</a></li>
+            <li><a href="shop.html">Shop All</a></li>
+            <li><a href="shop.html?cat=coffee">Coffee Powder</a></li>
+            <li><a href="shop.html?cat=tea">Estate Tea</a></li>
+            <li><a href="about.html">Our Story</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div class="header-center">
+          <a href="index.html" class="brand-logo" aria-label="Bluewell Ventures home">
+            <img src="assets/bluewell-logo.png" alt="Bluewell leaf emblem, wordmark, and trademark">
+            <sup class="brand-tm">™</sup>
+          </a>
+        </div>
         <div class="nav-actions">
+          <button type="button" class="icon-action-btn" data-open-search aria-label="Search blends">
+            🔍
+          </button>
           <a href="cart.html" class="cart-icon-btn" aria-label="View Shopping Bag">
             🛒
             <span class="cart-badge">0</span>
           </a>
-          <button type="button" class="mobile-menu-toggle" aria-label="Open Navigation Menu">
-            ☰
-          </button>
         </div>
       </div>
     </div>
@@ -60,54 +66,154 @@
 
   <!-- Mobile Drawer Menu -->
   <div class="mobile-overlay"></div>
-  <aside class="mobile-nav">
+  <aside class="mobile-nav" aria-label="Mobile Navigation">
     <div class="mobile-nav-header">
-      <span class="brand-logo">Bluewell<span>.</span></span>
+      <span class="brand-logo">Bluewell<span>™</span></span>
       <button type="button" class="close-menu-btn" aria-label="Close Navigation Menu">✕</button>
     </div>
     <ul class="mobile-nav-links">
-      <li><a href="index.html">Home</a></li>
+      <li><a href="index.html" class="active">Home</a></li>
       <li><a href="shop.html">Shop All Blends</a></li>
-      <li><a href="shop.html?cat=coffee">Estate Coffees</a></li>
-      <li><a href="shop.html?cat=tea">Specialty Teas</a></li>
-      <li><a href="about.html">Our Sourcing Ethos</a></li>
-      <li><a href="contact.html">Support & Contact</a></li>
-      <li><a href="admin.html">Admin Portal</a></li>
+      <li><a href="shop.html?cat=coffee">Estate Coffee Powders</a></li>
+      <li><a href="shop.html?cat=tea">Single-Estate Teas</a></li>
+      <li><a href="about.html">Our Story</a></li>
+      <li><a href="contact.html">Support &amp; Contact</a></li>
     </ul>
   </aside>
 
   <main>
-    <!-- Hero Banner -->
-    <section class="hero">
+    <!-- Hero Banner (Auto-Rotating Slides from js/media-config.js) -->
+    <section class="hero hero-slider-section" id="hero-slider-root">
+      <div class="hero-watermark" aria-hidden="true">ESTATE RESERVE</div>
       <div class="container">
         <div class="hero-grid">
           <div class="hero-content">
-            <h1>Elevate Your Daily Ritual With Pure Indian Terroir.</h1>
-            <p>From mist-laden Chikmagalur estates to high Darjeeling peaks, we curate micro-lot coffees and whole-leaf artisan teas for modern Indian homes.</p>
+            <span class="hero-kicker-pill">☕ Freshly Ground Indian Coffee &amp; Botanical Teas</span>
+            <h1>Crafted in the Hills. Ground for Your Cup.</h1>
+            <p>Experience shade-grown Chikmagalur &amp; Malabar coffee powders milled to your exact brewing style, alongside high-elevation Darjeeling and Kashmiri infusions.</p>
             <div class="hero-actions">
-              <a href="shop.html" class="btn btn-primary">Shop Fresh Harvest</a>
-              <a href="about.html" class="btn btn-outline" style="color:#fff; border-color:#fff;">Discover Our Ethos</a>
+              <a href="shop.html?cat=coffee" class="btn btn-primary">Explore Coffee Powders</a>
+              <a href="shop.html" class="btn btn-outline" style="color:#FFFCF7; border-color:rgba(255,252,247,0.75);">Browse Full Catalog</a>
             </div>
             <div class="hero-badges">
               <div class="hero-stat">
-                <strong>100%</strong>
-                <span>Direct Estate Sourced</span>
+                <strong id="store-product-count">4</strong>
+                <span>Signature Blends</span>
               </div>
               <div class="hero-stat">
-                <strong>4.9 ★</strong>
-                <span>Over 1,200+ Cups Rated</span>
+                <strong>5 Grinds</strong>
+                <span>Filter to French Press</span>
               </div>
               <div class="hero-stat">
                 <strong>₹0</strong>
-                <span>Shipping On ₹999+</span>
+                <span>Delivery On ₹999+</span>
               </div>
             </div>
           </div>
           <div class="hero-media">
             <div class="hero-image-card">
-              <img src="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80" alt="Freshly roasted specialty coffee beans and tea leaves" width="600" height="380">
+              <img src="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80" alt="Artisanal coffee powder and brewed cup for Bluewell Ventures" width="600" height="390">
+              <div class="brand-seal-overlay">
+                <img src="assets/bluewell-logo.png" alt="Bluewell Ventures emblem">
+                <span>Bluewell™<br>Estate Reserve</span>
+              </div>
             </div>
+            <p class="hero-image-note">Sample photo — live studio pack photos ready to attach</p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Craft & Origin Marquee Strip -->
+    <div class="craft-marquee" aria-label="Bluewell Craft Highlights">
+      <div class="craft-marquee-track">
+        <div class="craft-marquee-item"><span>✦</span> Chikmagalur &amp; Malabar Arabica</div>
+        <div class="craft-marquee-item"><span>✦</span> 5 Precision Grind Sizes</div>
+        <div class="craft-marquee-item"><span>✦</span> Darjeeling First Flush</div>
+        <div class="craft-marquee-item"><span>✦</span> Kashmiri Pampore Saffron</div>
+        <div class="craft-marquee-item"><span>✦</span> Freshly Milled to Order</div>
+        <div class="craft-marquee-item"><span>✦</span> Free Delivery on ₹999+</div>
+        <div class="craft-marquee-item"><span>✦</span> Chikmagalur &amp; Malabar Arabica</div>
+        <div class="craft-marquee-item"><span>✦</span> 5 Precision Grind Sizes</div>
+        <div class="craft-marquee-item"><span>✦</span> Darjeeling First Flush</div>
+        <div class="craft-marquee-item"><span>✦</span> Kashmiri Pampore Saffron</div>
+        <div class="craft-marquee-item"><span>✦</span> Freshly Milled to Order</div>
+        <div class="craft-marquee-item"><span>✦</span> Free Delivery on ₹999+</div>
+      </div>
+    </div>
+
+    <!-- Shop by Ritual -->
+    <section class="section">
+      <div class="container">
+        <div class="section-title">
+          <span>Shop by Brewing Ritual</span>
+          <h2>Curated for how India brews</h2>
+        </div>
+        <div class="ritual-grid">
+          <a href="shop.html?cat=coffee" class="ritual-card">
+            <div class="ritual-thumb" style="background:#EFE6D5;">☕</div>
+            <div>
+              <h3>South Indian Filter</h3>
+              <p>Fine, aromatic dark &amp; medium roasts milled for brass filter decoctions.</p>
+            </div>
+            <span class="ritual-link">Shop Coffee Powder →</span>
+          </a>
+          <a href="product.html?id=3" class="ritual-card">
+            <div class="ritual-thumb" style="background:#F6EBCD;">🫖</div>
+            <div>
+              <h3>Pour-Over &amp; Espresso</h3>
+              <p>Shade-grown Chikmagalur Arabica ground for V60, AeroPress &amp; Moka pot.</p>
+            </div>
+            <span class="ritual-link">Explore Chikmagalur →</span>
+          </a>
+          <a href="shop.html?cat=tea" class="ritual-card">
+            <div class="ritual-thumb" style="background:#E6EFE8;">🍃</div>
+            <div>
+              <h3>Single-Estate Teas</h3>
+              <p>High-elevation Darjeeling spring flush and aromatic Kashmiri Saffron Kahwa.</p>
+            </div>
+            <span class="ritual-link">Shop Estate Teas →</span>
+          </a>
+          <a href="shop.html" class="ritual-card">
+            <div class="ritual-thumb" style="background:#F9EBD8;">⚖️</div>
+            <div>
+              <h3>Café &amp; Home Bulk</h3>
+              <p>Flexible 100g tasting jars up to 1kg &amp; 2.5kg roastery bulk packs.</p>
+            </div>
+            <span class="ritual-link">Compare Pack Sizes →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Signature Blend Explorer -->
+    <section class="section" style="padding-top: 1rem;">
+      <div class="container">
+        <div class="section-title">
+          <span>Interactive Tasting Room</span>
+          <h2>Explore every blend &amp; extraction spec</h2>
+        </div>
+        <div id="blend-explorer-root">
+          <!-- Populated dynamically by js/main.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Estate Reels: Photo & Video Slides (Configured in js/media-config.js) -->
+    <section class="reels-section" aria-label="From Estate Plants to Your Cup Reels">
+      <div class="container">
+        <div class="reels-header">
+          <div class="section-title">
+            <span>#BluewellRituals • Photo &amp; Video Reels</span>
+            <h2>From estate plants to your morning cup</h2>
+          </div>
+          <div class="slider-nav-cluster">
+            <button type="button" class="slider-arrow-btn" id="reels-prev-btn" aria-label="Previous reel">‹</button>
+            <button type="button" class="slider-arrow-btn" id="reels-next-btn" aria-label="Next reel">›</button>
+          </div>
+        </div>
+        <div class="reels-track" id="estate-reels-track">
+          <!-- Populated dynamically by js/main.js from STORE_MEDIA_CONFIG.estateReels -->
         </div>
       </div>
     </section>
@@ -116,24 +222,24 @@
     <section class="section" style="background-color: var(--sand-subtle);">
       <div class="container">
         <div class="section-title">
-          <span>The Bluewell Standard</span>
-          <h2>Crafted for the Urban Connoisseur</h2>
+          <span>The Bluewell Craft</span>
+          <h2>Precision-ground for every brewing ritual</h2>
         </div>
         <div class="features-grid">
           <div class="feature-box">
-            <div class="feature-icon">🌱</div>
-            <h3>Micro-Lot Sourcing</h3>
-            <p>No industrial mass blends. We work directly with family-run estates across Karnataka, Kerala, and West Bengal.</p>
+            <div class="feature-icon">☕</div>
+            <h3>Custom Coffee Powder Grinds</h3>
+            <p>Choose fine South Indian filter powder, espresso grind, medium pour-over powder, coarse French press, or whole beans on every coffee pack.</p>
           </div>
           <div class="feature-box">
-            <div class="feature-icon">🔥</div>
-            <h3>Small-Batch Roasting</h3>
-            <p>Our Arabica and Monsoon beans are roasted in precision micro-batches to preserve fragrant origin notes and silky crema.</p>
+            <div class="feature-icon">🌿</div>
+            <h3>Single-Origin &amp; Estate Teas</h3>
+            <p>From Malabar dark roasts and Chikmagalur Arabica to Darjeeling First Flush and Kashmiri Saffron Kahwa, every blend highlights its terroir.</p>
           </div>
           <div class="feature-box">
-            <div class="feature-icon">⚡</div>
-            <h3>Instant WhatsApp Sync</h3>
-            <p>Seamless ordering with one tap. Connect with real people for brew guidance, grind recommendations, and instant tracking.</p>
+            <div class="feature-icon">⚖️</div>
+            <h3>Flexible Pack Weights</h3>
+            <p>Select from 100g–250g tasting pouches up to 1kg and 2.5kg café bulk bags, with clear Indian Rupee pricing and brewing guides.</p>
           </div>
         </div>
       </div>
@@ -143,80 +249,149 @@
     <section class="section">
       <div class="container">
         <div class="section-title">
-          <span>Signature Catalog</span>
-          <h2>Hero Blends Ready to Ship</h2>
+          <span>Roastery &amp; Tea House Reserve</span>
+          <h2>Choose your daily ritual</h2>
         </div>
         <div class="product-grid" id="featured-products-grid">
           <!-- Populated dynamically by main.js from products.js -->
         </div>
         <div style="text-align: center; margin-top: 3rem;">
-          <a href="shop.html" class="btn btn-forest" style="min-width: 240px;">View Full Collection →</a>
+          <a href="shop.html" class="btn btn-forest" style="min-width: 240px;">View Complete Catalog →</a>
         </div>
       </div>
     </section>
 
-    <!-- Story Callout Section -->
-    <section class="section" style="background-color: #12281D; color: #fff;">
-      <div class="container" style="text-align: center; max-width: 800px;">
-        <span style="color: var(--accent); font-weight:700; text-transform:uppercase; letter-spacing:2px; font-size:0.85rem;">Urban Daily Culture</span>
-        <h2 style="color: #fff; margin: 0.8rem 0 1.25rem;">"Life is too short for mediocre instant brew."</h2>
-        <p style="color: #CEDCD3; font-size: 1.1rem; margin-bottom: 2rem;">
-          Bluewell Ventures was born out of a simple conviction: urban Indians deserve single-origin transparency, genuine roast dates, and unmatched flavor profiles straight from our heritage hills.
-        </p>
-        <a href="shop.html" class="btn btn-primary">Find Your Signature Roast</a>
+    <!-- Home Brewer Notes -->
+    <section class="section" style="background-color: var(--sand-subtle);">
+      <div class="container">
+        <div class="section-title">
+          <span>Community Tasting Notes</span>
+          <h2>Loved by Indian home brewers</h2>
+        </div>
+        <div class="brewer-notes-grid">
+          <article class="brewer-note-card">
+            <div class="brewer-stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="brewer-quote">“The South Indian filter grind on the Monsoon Malabar gives thick, chocolaty decoction with zero harsh bitterness.”</p>
+            <div class="brewer-meta">
+              <strong>Arjun Raghavan</strong>
+              <span>Bengaluru • Brass Filter</span>
+            </div>
+          </article>
+          <article class="brewer-note-card">
+            <div class="brewer-stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="brewer-quote">“Having exact water temperatures and gram ratios printed right on the page turned my Darjeeling First Flush mornings into a ritual.”</p>
+            <div class="brewer-meta">
+              <strong>Meera Sen</strong>
+              <span>Kolkata • Porcelain Teapot</span>
+            </div>
+          </article>
+          <article class="brewer-note-card">
+            <div class="brewer-stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="brewer-quote">“Switched our studio to the 1kg Chikmagalur Medium Roast—super consistent pour-over clarity and clean caramel sweetness.”</p>
+            <div class="brewer-meta">
+              <strong>Kabir Malhotra</strong>
+              <span>New Delhi • V60 Pour-Over</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq-section">
+      <div class="container" style="max-width: 850px;">
+        <div class="section-title">
+          <span>Ordering &amp; Brewing Guide</span>
+          <h2>Frequently Asked Questions</h2>
+        </div>
+        <details class="faq-item">
+          <summary>Which coffee powder grind should I choose?</summary>
+          <p>For a traditional brass South Indian filter, choose <strong>South Indian Filter Powder (Fine)</strong>. For Moka pots and espresso machines, choose <strong>Espresso (Extra Fine)</strong>; for V60/drip machines choose <strong>Medium</strong>; and for French Press or Cold Brew choose <strong>Coarse Powder</strong>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How much is shipping across India?</summary>
+          <p>Standard shipping is ₹70 for orders below ₹999 and <strong>FREE</strong> for orders of ₹999 or above.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How do orders, payments, and delivery work?</summary>
+          <p>You can pay securely at checkout via our online payment gateway (Cards, UPI, NetBanking, Wallets) or choose Cash on Delivery (COD) where serviceable. Orders are dispatched from our Faridabad hub via Shiprocket with real-time PIN code ETA checks and shipment tracking.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Our Story & Estate Plants Showcase -->
+    <section class="section story-showcase-section" id="our-story">
+      <div class="container">
+        <div class="story-showcase-grid">
+          <div class="story-copy">
+            <span style="color: var(--hero-kicker); font-weight:700; text-transform:uppercase; letter-spacing:2px; font-size:0.82rem;">Our Story • Living Indian Estates</span>
+            <h2>From shade-grown coffee plants &amp; misted tea gardens to your cup.</h2>
+            <p>
+              Bluewell Ventures pairs living Indian estate harvests—Chikmagalur Arabica, Monsoon Malabar, Darjeeling First Flush, and Kashmiri Saffron Kahwa—with small-batch roasting and transparent extraction guides.
+            </p>
+            <div class="story-highlights">
+              <div class="story-highlight-pill">🌱 Shade-Grown Silver-Oak Canopy</div>
+              <div class="story-highlight-pill">🍃 Whole-Leaf Himalayan Gardens</div>
+              <div class="story-highlight-pill">⚙️ 5 Precision Grind Sizes</div>
+              <div class="story-highlight-pill">📦 Milled Fresh on Order</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.85rem;">
+              <a href="about.html" class="btn btn-primary">Explore Our Story →</a>
+              <a href="shop.html" class="btn btn-outline" style="color:#FFFCF7; border-color:rgba(255,252,247,0.7);">Shop Estate Reserve</a>
+            </div>
+          </div>
+          <div data-story-plant-showcase aria-label="Estate plants photo and video showcase">
+            <!-- Populated dynamically by js/main.js from STORE_MEDIA_CONFIG.storyPlantSlides -->
+          </div>
+        </div>
       </div>
     </section>
   </main>
-
-  <!-- Sticky Floating WhatsApp Support Widget -->
-  <a href="https://wa.me/919876543210?text=Hello%20Bluewell%20Ventures,%20I%20have%20a%20question%20about%20your%20tea%20and%20coffee%20blends!" target="_blank" class="floating-whatsapp" aria-label="Chat on WhatsApp" rel="noopener">
-    <svg viewBox="0 0 32 32" width="32" height="32" fill="currentColor">
-      <path d="M16.002 0C7.164 0 0 7.163 0 16.001c0 2.825.738 5.58 2.14 8.007L.092 31.908l8.093-2.023c2.35 1.282 5.006 1.958 7.817 1.958 8.837 0 16.001-7.163 16.001-16.001S24.839 0 16.002 0zm0 29.273c-2.43 0-4.808-.65-6.886-1.882l-.494-.294-5.114 1.278 1.366-4.982-.323-.514C3.197 20.73 2.54 18.4 2.54 16.001 2.54 8.577 8.578 2.54 16.002 2.54c7.424 0 13.461 6.037 13.461 13.461 0 7.424-6.037 13.462-13.461 13.462zm7.382-9.988c-.404-.202-2.39-1.18-2.76-1.314-.37-.134-.64-.202-.91.202-.27.404-1.044 1.314-1.28 1.584-.236.27-.472.303-.876.101-.404-.202-1.706-.63-3.25-2.006-1.202-1.072-2.014-2.396-2.25-2.8-.236-.404-.025-.623.177-.824.182-.181.404-.472.606-.708.202-.236.27-.404.404-.674.135-.27.068-.505-.034-.707s-.91-2.19-1.246-3.001c-.328-.79-.66-.682-.91-.695l-.775-.013c-.27 0-.708.101-1.078.505-.37.404-1.415 1.382-1.415 3.37 0 1.988 1.448 3.909 1.65 4.179.202.27 2.85 4.35 6.904 6.1 4.054 1.75 4.054 1.166 4.795 1.099.742-.068 2.39-9.76 2.727-1.92.337-.96.337-1.785.236-1.988-.101-.202-.37-.337-.775-.539z"/>
-    </svg>
-  </a>
 
   <!-- Footer -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col">
-          <h4 style="color:#FFA577;">Bluewell Ventures</h4>
-          <p style="font-size:0.9rem; line-height: 1.7;">Freshly roasted artisanal coffee & high-elevation teas directly sourced from legendary Indian estates.</p>
-          <p style="margin-top:1rem; font-size:0.85rem;"><strong>Support Email:</strong><br>hello@bluewellventures.com</p>
+          <h4>Bluewell Ventures™</h4>
+          <p style="font-size:0.9rem; line-height: 1.7;">Artisanal Indian coffee powders and single-estate whole-leaf teas crafted for discerning home brewers.</p>
+          <p style="margin-top:0.85rem; font-size:0.84rem;">Support Email: <a href="mailto:support@bluewellventures.in" data-store-email style="text-decoration:underline;">support@bluewellventures.in</a></p>
         </div>
         <div class="footer-col">
-          <h4>Explore</h4>
+          <h4>Catalog</h4>
           <ul>
-            <li><a href="shop.html">All Products</a></li>
-            <li><a href="shop.html?cat=coffee">Artisanal Coffee</a></li>
-            <li><a href="shop.html?cat=tea">Specialty Tea</a></li>
-            <li><a href="cart.html">View Bag</a></li>
+            <li><a href="shop.html">All Blends</a></li>
+            <li><a href="shop.html?cat=coffee">Artisanal Coffee Powder</a></li>
+            <li><a href="shop.html?cat=tea">Single-Estate Tea</a></li>
+            <li><a href="cart.html">Your Tasting Bag</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h4>Company</h4>
+          <h4>House</h4>
           <ul>
-            <li><a href="about.html">Our Ethos</a></li>
-            <li><a href="contact.html">Contact Us</a></li>
-            <li><a href="admin.html">Admin Portal</a></li>
+            <li><a href="about.html">Our Roastery Story</a></li>
+            <li><a href="contact.html">Contact &amp; Wholesale</a></li>
+            <li><a href="privacy-policy.html">Privacy Policy</a></li>
+            <li><a href="admin.html">Admin Operations</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h4>Payment & Trust</h4>
-          <p style="font-size:0.85rem; line-height: 1.6; margin-bottom: 0.75rem;">Fast dispatch across India via Bluedart & Delhivery. Secure payments via direct UPI QR or Cash on Delivery.</p>
-          <div style="background: rgba(255,255,255,0.06); padding: 0.6rem; border-radius: var(--radius-sm); font-size: 0.8rem;">
-            🔒 256-bit Encrypted Checkout • Verified Freshness
+          <h4>Shipping &amp; Orders</h4>
+          <p style="font-size:0.85rem; line-height: 1.6; margin-bottom: 0.75rem;">₹70 flat delivery below ₹999; complimentary delivery on ₹999+. Orders are verified for fresh stock prior to payment capture.</p>
+          <div style="background: rgba(255,252,247,0.06); padding: 0.6rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.78rem; border: 1px solid rgba(234,182,91,0.2);">
+            5 Grind Options • Transparent Pricing • Estate Sourced
           </div>
         </div>
       </div>
       <div class="footer-bottom">
-        &copy; 2026 Bluewell Ventures. All Rights Reserved. Crafted for Indian brew lovers.
+        &copy; 2026 Bluewell Ventures (Sole Proprietorship). All Rights Reserved. Crafted for Indian coffee &amp; tea connoisseurs.
       </div>
     </div>
   </footer>
 
   <!-- Scripts -->
-  <script src="js/products.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/products.js?v=20261206"></script>
+  <script src="js/media-config.js?v=20261206"></script>
+  <script src="js/backend-client.js"></script>
+  <script src="js/main.js?v=20261206"></script>
 </body>
 </html>
