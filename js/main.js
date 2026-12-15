@@ -1310,7 +1310,7 @@ function renderCartPage() {
     if (appliedPromo.type === 'percent') {
       discount = Math.round((subtotal * appliedPromo.value) / 100);
     } else if (appliedPromo.type === 'flat') {
-      discount = appliedPromo.value;
+      discount = Math.min(appliedPromo.value, subtotal);
     }
   }
 
@@ -1648,6 +1648,12 @@ function renderCartPage() {
     const code = document.getElementById('coupon-input').value.trim().toUpperCase();
     if (!code) {
       showToast("Please enter an offer code first.");
+      return;
+    }
+    
+    // Adding minimum subtotal guard :
+    if(subtotal<500) {
+      showToast("Minimum order of ₹500 required to apply any offer code.");
       return;
     }
     if (PROMO_CODES[code]) {

@@ -168,7 +168,10 @@ const DEFAULT_STORE_CONFIG = {
   apperConsoleUrl: "https://preview--pico-bluewell-ventures.apper.so"
 };
 
-const PROMO_CODES = {};
+const PROMO_CODES = {
+  WELCOME10: {type: 'percent',value: 10, desc: '10% off on first brew'},
+  BREWFREE: {type: 'flat', value: 100, desc: '₹100 off on orders above ₹500'}
+};
 
 function getCatalogProducts() {
   try {
