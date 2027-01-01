@@ -68,27 +68,21 @@
      */
     async processCheckout({ orderPayload, customer }) {
       const cfg = getCfg();
+      if (!cfg.onlineGatewayEnabled) {
+        return Promise.reject(new Error('Online payment gateway is turned off. Please place your order via WhatsApp.'));
+      }
       const provider = String(cfg.gatewayProvider || 'razorpay').toLowerCase();
       const hasLiveEndpoints = Boolean(
         cfg.gatewayCreateOrderEndpoint &&
         cfg.gatewayCreateOrderEndpoint.trim() &&
+        cfg.gatewayVerifyEndpoint &&
+        cfg.gatewayVerifyEndpoint.trim() &&
         cfg.gatewayPublicKey &&
         cfg.gatewayPublicKey.trim()
       );
 
       if (!hasLiveEndpoints) {
-        // Sandbox / Preparation Mode so storefront flow can be tested immediately
-        const prepOrderId = `GW_ORD_${Date.now().toString(36).toUpperCase()}`;
-        const prepPaymentId = `GW_PAY_${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
-        return {
-          ok: true,
-          mode: 'sandbox_prep',
-          provider,
-          gatewayOrderId: prepOrderId,
-          gatewayPaymentId: prepPaymentId,
-          gatewaySignature: `SIG_PREP_${orderPayload.orderSignature}`,
-          message: `Sandbox preparation order created (${provider.toUpperCase()}). Add your backend endpoints in Admin Portal to process live payments.`
-        };
+        throw new Error('Online payment gateway is not configured with live create-order and verify endpoints. Use WhatsApp ordering instead.');
       }
 
       // Live Backend Proxy Flow: 1) Create Gateway Order on Server

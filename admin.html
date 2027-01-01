@@ -14,8 +14,8 @@
   <meta property="og:image:alt" content="Sample coffee image for Bluewell Ventures">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20270101">
 </head>
 <body data-store-theme="tea-house">
 
@@ -27,9 +27,6 @@
             Bluewell<span>Admin™</span>
           </a>
           <div class="nav-actions">
-            <a href="https://preview--pico-bluewell-ventures.apper.so" target="_blank" rel="noopener" class="btn btn-primary" style="min-height: 40px; padding: 0.45rem 1.1rem; font-size: 0.85rem;">
-              Open Live Apper Console ↗
-            </a>
             <a href="index.html" class="btn btn-outline" style="min-height: 40px; padding: 0.45rem 1.1rem; font-size: 0.85rem;">
               View Storefront →
             </a>
@@ -45,10 +42,13 @@
         <div>
           <span style="color:var(--accent); font-weight:700; text-transform:uppercase; letter-spacing:1.5px; font-size:0.78rem;">Catalog CRUD • Payment Gateway • Shiprocket Dispatch</span>
           <h1>Bluewell Ventures — Store &amp; Catalog Manager</h1>
-          <p style="color: var(--text-muted);">Add or delete coffee/tea items, change product photos, configure payment gateway &amp; Shiprocket settings, and sync with your Apper backend (Data Store <code>5797</code>).</p>
+          <p style="color: var(--text-muted);">Add or delete flavors, change bottle photos, configure WhatsApp settings, and verify incoming WhatsApp order checksums locally.</p>
         </div>
       </div>
 
+      <div style="background:#FFF3CD; color:#856404; border:1px solid #FFEEBA; border-radius:16px; padding:1rem 1.25rem; margin-bottom:1.5rem; font-size:0.88rem;">
+        <strong>🔒 Local-Only Utility:</strong> This page is unlinked from the public storefront and changes apply only to this browser's <code>localStorage</code>. Online payment gateway is turned OFF; orders run exclusively via WhatsApp.
+      </div>
       <!-- Populated dynamically by renderAdminPage() in js/main.js -->
       <div id="admin-interactive-workspace"></div>
     </div>
@@ -62,10 +62,10 @@
     </div>
   </footer>
 
-  <script src="js/products.js?v=20261206"></script>
-  <script src="js/backend-client.js"></script>
-  <script src="js/integrations.js?v=20261206"></script>
-  <script src="js/main.js?v=20261206"></script>
+  <script src="js/products.js?v=20270101"></script>
+  <script src="js/backend-client.js?v=20270101"></script>
+  <script src="js/integrations.js?v=20270101"></script>
+  <script src="js/main.js?v=20270101"></script>
 
 </body>
 </html>

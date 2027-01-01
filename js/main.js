@@ -9,6 +9,15 @@
  * 6. Dynamic Catalog CRUD & COD Toggle with `products.js` file export
  */
 
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function refreshStoreState() {
   if (typeof getCatalogProducts === 'function') {
     PRODUCTS = getCatalogProducts();
@@ -27,11 +36,17 @@ function refreshStoreState() {
       STORE_CONFIG.customDomain = 'bluewellventures.in';
       migrated = true;
     }
-    if (String(STORE_CONFIG.whatsappNumber || '').replace(/\D/g, '') === '918130350101') {
-      STORE_CONFIG.whatsappNumber = '';
-      STORE_CONFIG.whatsappDisplay = '';
-      STORE_CONFIG.whatsappOtpEnabled = false;
-      STORE_CONFIG.whatsappPaymentEnabled = false;
+    if (!STORE_CONFIG.whatsappNumber || String(STORE_CONFIG.whatsappNumber || '').replace(/\D/g, '') === '918130350101') {
+      STORE_CONFIG.whatsappNumber = '919625715724';
+      STORE_CONFIG.whatsappDisplay = '+91 96257 15724';
+      migrated = true;
+    }
+    // Keep payment gateway integration turned OFF; route orders via WhatsApp
+    if (STORE_CONFIG.onlineGatewayEnabled !== false || STORE_CONFIG.codEnabled !== false || STORE_CONFIG.whatsappPaymentEnabled !== true) {
+      STORE_CONFIG.onlineGatewayEnabled = false;
+      STORE_CONFIG.codEnabled = false;
+      STORE_CONFIG.whatsappPaymentEnabled = true;
+      STORE_CONFIG.shiprocketEnabled = false;
       migrated = true;
     }
     if (migrated && typeof CONFIG_STORAGE_KEY !== 'undefined') {
@@ -59,20 +74,27 @@ function getCart() {
     const parsed = data ? JSON.parse(data) : [];
     if (!Array.isArray(parsed)) return [];
 
-    // Bottleneck Fix #2: Always recalculate unit prices from the canonical PRODUCTS catalog
-    // so tampered localStorage prices are overwritten automatically.
-    return parsed.map(item => {
-      const product = PRODUCTS.find(p => p.id === Number(item.id));
-      if (product && Array.isArray(product.variants)) {
+    // Bottleneck Fix #2: Always recalculate unit prices from the canonical PRODUCTS catalog,
+    // drop unknown product IDs, and enforce positive integer quantities (1..999).
+    return parsed
+      .filter(item => item && typeof item === 'object')
+      .map(item => {
+        const product = PRODUCTS.find(p => p.id === Number(item.id));
+        if (!product || !Array.isArray(product.variants) || !product.variants.length) return null;
         const variant = product.variants.find(v => v.weight === item.weight) || product.variants[0];
-        if (variant) {
-          item.price = Number(variant.price);
-          item.name = product.name;
-          item.image = product.image;
-        }
-      }
-      return item;
-    });
+        const rawQty = Math.floor(Number(item.quantity));
+        if (!variant || !Number.isFinite(rawQty) || rawQty <= 0) return null;
+        return {
+          ...item,
+          id: product.id,
+          weight: variant.weight,
+          price: Number(variant.price),
+          quantity: Math.min(999, rawQty),
+          name: product.name,
+          image: product.image
+        };
+      })
+      .filter(Boolean);
   } catch (e) {
     console.error("Cart read error", e);
     return [];
@@ -199,7 +221,8 @@ function setupStoreContactLinks() {
 // ==========================================
 // 2. TOAST & IMAGE COMPRESSION UTILITIES
 // ==========================================
-function showToast(message) {
+let _toastHideTimer = null;
+function showToast(message, durationMs = 4500) {
   let toast = document.querySelector('.toast');
   if (!toast) {
     toast = document.createElement('div');
@@ -210,9 +233,10 @@ function showToast(message) {
   }
   toast.textContent = message;
   toast.classList.add('show');
-  setTimeout(() => {
+  if (_toastHideTimer) clearTimeout(_toastHideTimer);
+  _toastHideTimer = setTimeout(() => {
     toast.classList.remove('show');
-  }, 3800);
+  }, durationMs);
 }
 
 /**
@@ -309,25 +333,171 @@ function syncActiveNavLinks() {
 // ==========================================
 // 4. SHOP & HOME PRODUCT RENDERING
 // ==========================================
+function buildCylinderRing({ count, radius, height, top, bgFn }) {
+  const angleStep = 360 / count;
+  const faceW = (2 * radius * Math.tan(Math.PI / count)) + 0.9;
+  let html = `<div class="cyl-layer" style="top:${top}px;height:${height}px;">`;
+  for (let i = 0; i < count; i++) {
+    const deg = i * angleStep;
+    const faceStyle = bgFn(i, deg, faceW, height);
+    html += `<div class="cyl-face" style="width:${faceW.toFixed(2)}px;height:${height}px;margin-left:${(-faceW / 2).toFixed(2)}px;transform:rotateY(${deg.toFixed(2)}deg) translateZ(${radius.toFixed(2)}px);${faceStyle}"></div>`;
+  }
+  return html + `</div>`;
+}
+
+function resolveSafeImageUrl(rawUrl, fallback = 'images/labels/pure-classic.jpg') {
+  const s = String(rawUrl || '').trim();
+  if (!s) return fallback;
+  if (/^(images|assets)\/[A-Za-z0-9._\-\/]+$/.test(s)) return s;
+  if (/^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,/i.test(s)) return s;
+  if (/^https:\/\//i.test(s)) return s;
+  return fallback;
+}
+
+function build3DGlassBottleHTML(f) {
+  const fallbackLbl = resolveSafeImageUrl(f.labelImage || f.src || f.image);
+  if (f.bottlePhoto) {
+    const safePhoto = resolveSafeImageUrl(f.bottlePhoto, '');
+    if (safePhoto) {
+      return `<div class="real-bottle-3d"><img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(f.title || f.name)} bottle" onerror="this.onerror=null;this.src='${escapeHtml(fallbackLbl)}';"></div>`;
+    }
+  }
+  const N = 16, capR = 40, neckR = 34, shoulderR = 54, bodyR = 64;
+  const gDark = f.granuleDark || '#2a160c';
+  const gMid = f.granuleMid || '#522d19';
+  const gLight = f.granuleLight || '#824c2b';
+  const lblImg = escapeHtml(fallbackLbl);
+  const lblPri = f.labelPrimary || '#754024';
+  const lblAcc = f.labelAccent || '#d36e2c';
+
+  const capRing = buildCylinderRing({
+    count: 14, radius: capR, height: 32, top: 0,
+    bgFn: (i) => `background:linear-gradient(180deg,#3d3d3d 0%,${i % 2 === 0 ? '#262626' : '#141414'} 22%,#0f0f0f 86%,#c79f48 86%,#f0cf7b 94%,#8a6721 100%);`
+  });
+  const capTop = `<div class="cyl-disc" style="width:${capR * 2}px;height:${capR * 2}px;top:${-capR}px;background:radial-gradient(circle at 35% 32%,#525252,#1a1a1a 68%,#090909);border:1px solid #454545;"></div>`;
+  const neckRing = buildCylinderRing({
+    count: 12, radius: neckR, height: 18, top: 32,
+    bgFn: () => `background:linear-gradient(180deg,rgba(255,255,255,0.52),rgba(235,244,248,0.18) 50%,rgba(255,255,255,0.44));border-left:0.5px solid rgba(255,255,255,0.22);`
+  });
+  const shoulderRing = buildCylinderRing({
+    count: N, radius: shoulderR, height: 22, top: 48,
+    bgFn: () => `background:linear-gradient(180deg,rgba(255,255,255,0.62) 0%,rgba(255,255,255,0.24) 24%,rgba(62,38,24,0.34) 68%,rgba(255,255,255,0.22) 100%);`
+  });
+  const coffeeTopDisc = `<div class="cyl-disc" style="width:${bodyR * 1.9}px;height:${bodyR * 1.9}px;top:${66 - bodyR * 0.95}px;background:radial-gradient(circle at 35% 35%,${gLight},${gMid} 48%,${gDark} 90%);"></div>`;
+  const coffeeRing = buildCylinderRing({
+    count: N, radius: bodyR - 4, height: 204, top: 68,
+    bgFn: (i) => {
+      const c = (i % 3 === 0) ? gLight : ((i % 2 === 0) ? gMid : gDark);
+      return `background:radial-gradient(circle at 35% 25%,${gLight} 0 3px,transparent 4px),radial-gradient(circle at 70% 72%,${gDark} 0 4px,transparent 5px),linear-gradient(180deg,${c},${gDark});background-size:18px 18px,22px 22px,100% 100%;`;
+    }
+  });
+  const labelRing = buildCylinderRing({
+    count: N, radius: bodyR + 0.6, height: 146, top: 96,
+    bgFn: (i, _deg, faceW) => {
+      let s = i;
+      if (s > N / 2) s -= N;
+      if (s >= -4 && s <= 4) {
+        const u = ((s + 4) / 8) * 100;
+        const light = (s === -1 || s === -2) ? 'rgba(255,255,255,0.16)' : (Math.abs(s) >= 3 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.03)');
+        return `background-image:linear-gradient(180deg,${light},${light}),url('${lblImg}');background-size:100% 100%,${(9 * faceW).toFixed(2)}px 146px;background-position:0 0,${u.toFixed(2)}% 0;background-repeat:no-repeat;`;
+      }
+      return `background:linear-gradient(180deg,${lblPri} 0%,${lblPri} 88%,${lblAcc} 88%,${lblAcc} 100%);border-left:1px solid rgba(255,255,255,0.06);`;
+    }
+  });
+  const glassShell = buildCylinderRing({
+    count: N, radius: bodyR + 2.2, height: 204, top: 68,
+    bgFn: (i) => {
+      const alpha = (i === 1 || i === 14) ? 0.34 : (i === 2 || i === 13 ? 0.14 : 0.04);
+      return `background:linear-gradient(180deg,rgba(255,255,255,0.44) 0%,rgba(255,255,255,${alpha}) 14%,rgba(255,255,255,${alpha * 0.6}) 82%,rgba(255,255,255,0.64) 100%);pointer-events:none;`;
+    }
+  });
+  const baseDisc = `<div class="cyl-disc" style="width:${bodyR * 2.04}px;height:${bodyR * 2.04}px;top:${270 - bodyR * 1.02}px;background:radial-gradient(circle,rgba(255,255,255,0.72),rgba(215,228,234,0.85) 70%,rgba(120,115,110,0.45));"></div>`;
+  return capRing + capTop + neckRing + shoulderRing + coffeeTopDisc + coffeeRing + labelRing + glassShell + baseDisc;
+}
+
+function buildMiniGlassBottleHTML(product, weight = '100g', scale = 1) {
+  const fallbackLbl = resolveSafeImageUrl(product.labelImage || product.image);
+  if (product.bottlePhoto) {
+    const safePhoto = resolveSafeImageUrl(product.bottlePhoto, '');
+    if (safePhoto) {
+      return `<img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(product.name)}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackLbl)}';" style="height:175px;object-fit:contain;margin:0 auto;display:block;transform:scale(${scale});">`;
+    }
+  }
+  const gDark = product.granuleDark || '#2a160c';
+  const gMid = product.granuleMid || '#522d19';
+  const gLight = product.granuleLight || '#824c2b';
+  const lbl = escapeHtml(fallbackLbl);
+  return `
+    <div class="mini-bottle" style="--b-scale:${scale};--g-dark:${gDark};--g-mid:${gMid};--g-light:${gLight};">
+      <div class="mb-cap"></div>
+      <div class="mb-neck"></div>
+      <div class="mb-body">
+        <div class="mb-granules"></div>
+        <div class="mb-label"><img src="${lbl}" alt="${escapeHtml(product.name)} label" loading="lazy"><span class="mb-wt">${escapeHtml(weight)}</span></div>
+        <div class="mb-glass"></div>
+        <div class="mb-base"></div>
+      </div>
+    </div>`;
+}
+
+function launchFlyToBag(sourceEl, imgSrc) {
+  const bagBtn = document.querySelector('.cart-icon-btn');
+  if (!sourceEl || !bagBtn) return;
+  const from = sourceEl.getBoundingClientRect();
+  const to = bagBtn.getBoundingClientRect();
+  const startX = from.left + from.width / 2 - 34;
+  const startY = from.top + from.height / 2 - 54;
+  const endX = to.left + to.width / 2 - 34;
+  const endY = to.top + to.height / 2 - 54;
+
+  const clone = document.createElement('div');
+  clone.className = 'flying-bottle';
+  clone.style.left = startX + 'px';
+  clone.style.top = startY + 'px';
+  clone.innerHTML = `<img src="${escapeHtml(imgSrc)}" alt="">`;
+  document.body.appendChild(clone);
+
+  const t0 = performance.now();
+  const dur = 640;
+  function step(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const ctrlX = (startX + endX) / 2;
+    const ctrlY = Math.min(startY, endY) - 130;
+    const x = (1 - ease) * (1 - ease) * startX + 2 * (1 - ease) * ease * ctrlX + ease * ease * endX;
+    const y = (1 - ease) * (1 - ease) * startY + 2 * (1 - ease) * ease * ctrlY + ease * ease * endY;
+    clone.style.transform = `translate(${x - startX}px, ${y - startY}px) rotate(${ease * 320}deg) scale(${1 - ease * 0.72})`;
+    clone.style.opacity = p > 0.78 ? String(1 - (p - 0.78) / 0.22) : '1';
+    if (p < 1) requestAnimationFrame(step);
+    else {
+      clone.remove();
+      bagBtn.classList.remove('bag-pop');
+      void bagBtn.offsetWidth;
+      bagBtn.classList.add('bag-pop');
+    }
+  }
+  requestAnimationFrame(step);
+}
+
 function createProductCardHTML(product) {
   const defaultVariant = product.variants.find(v => v.default) || product.variants[0];
   const tagsHTML = (product.tastingNotes || [])
-    .map(t => `<span class="tag-pill">${t}</span>`)
+    .map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`)
     .join('');
 
   return `
-    <article class="product-card" data-category="${product.category}">
-      ${product.imageIsPlaceholder ? '<span class="product-card-badge">Sample photo</span>' : '<span class="product-card-badge">Bluewell™ Reserve</span>'}
-      ${product.roastOrGrade ? `<span class="product-card-roast">${product.roastOrGrade.split('•')[0].trim()}</span>` : ''}
-      <a href="product.html?id=${product.id}" class="product-card-image">
-        <img src="${product.image}" alt="${product.name}" loading="lazy" width="400" height="240">
+    <article class="product-card" data-category="${escapeHtml(product.category)}" style="background:${escapeHtml(product.cardBg || '#fbf0df')};">
+      ${product.imageIsPlaceholder ? '<span class="product-card-badge">Sample photo</span>' : '<span class="product-card-badge">Clear Glass Bottle</span>'}
+      ${product.roastOrGrade ? `<span class="product-card-roast" style="background:${escapeHtml(product.labelPrimary || '#754024')}; color:#fff;">${escapeHtml(product.roastOrGrade.split('•')[0].trim())}</span>` : ''}
+      <a href="product.html?id=${encodeURIComponent(product.id)}" class="product-card-image" style="background:transparent; display:flex; align-items:center; justify-content:center; padding:1.25rem 0.5rem;">
+        ${buildMiniGlassBottleHTML(product, defaultVariant.weight, 0.96)}
       </a>
       <div class="product-card-body">
-        <span class="product-card-cat">${product.categoryLabel}</span>
+        <span class="product-card-cat">${escapeHtml(product.categoryLabel)}</span>
         <h3 class="product-card-title">
-          <a href="product.html?id=${product.id}">${product.name}</a>
+          <a href="product.html?id=${encodeURIComponent(product.id)}">${escapeHtml(product.name)}</a>
         </h3>
-        <p class="product-card-subtitle">${product.tagline || ''}</p>
+        <p class="product-card-subtitle">${escapeHtml(product.tagline || '')}</p>
         <div class="product-card-tags">
           ${tagsHTML}
         </div>
@@ -337,14 +507,14 @@ function createProductCardHTML(product) {
               <span class="price-label">From (${defaultVariant.weight})</span>
               <span class="product-price">₹${Number(defaultVariant.price).toLocaleString('en-IN')}</span>
             </div>
-            ${product.origin ? `<span class="price-label" style="text-align:right; max-width:52%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${product.origin.split(',')[0]}</span>` : ''}
+            <span class="price-label" style="text-align:right;">50g–500g</span>
           </div>
           <div class="product-card-actions">
             <button type="button" class="btn btn-primary" data-quick-add="${product.id}">
               + Quick Add
             </button>
             <a href="product.html?id=${product.id}" class="btn btn-outline">
-              Select Pack
+              Select Size
             </a>
           </div>
         </div>
@@ -353,11 +523,29 @@ function createProductCardHTML(product) {
   `;
 }
 
+function renderHomeSizesStrip() {
+  const grid = document.getElementById('home-sizes-grid');
+  if (!grid || !PRODUCTS.length) return;
+  const meta = [
+    { size: '50g', role: 'Tasting & Travel', cups: '~25 cups', scale: 0.70 },
+    { size: '100g', role: 'Signature Daily', cups: '~50 cups', scale: 0.82 },
+    { size: '250g', role: 'Everyday Home', cups: '~125 cups', scale: 0.95 },
+    { size: '500g', role: 'Reserve & Café', cups: '~250 cups', scale: 1.07 }
+  ];
+  grid.innerHTML = meta.map((m, i) => `
+    <div class="bw-size-card">
+      <div class="bw-size-box">${buildMiniGlassBottleHTML(PRODUCTS[i % PRODUCTS.length], m.size, m.scale)}</div>
+      <h3 class="font-display">${m.size}</h3>
+      <p><strong>${m.role}</strong> • ${m.cups}</p>
+    </div>
+  `).join('');
+}
+
 const EXPLORER_PALETTES = [
-  { bg: '#EFE6D5', accent: '#3A261B' },
-  { bg: '#F6EBCD', accent: '#9F6518' },
-  { bg: '#E6EFE8', accent: '#1E3F2F' },
-  { bg: '#F9EBD8', accent: '#8C4A27' }
+  { bg: '#cddd7d', accent: '#1b1b1b' },
+  { bg: '#bbddff', accent: '#1b1b1b' },
+  { bg: '#f3e2b3', accent: '#1b1b1b' },
+  { bg: '#f6cfa8', accent: '#1b1b1b' }
 ];
 
 function renderBlendExplorer() {
@@ -396,19 +584,19 @@ function renderBlendExplorer() {
 
           <div class="explorer-stage">
             <div class="explorer-halo" data-blend-id="${product.id}">
-              <img src="${product.image}" alt="${product.name}">
+              <img src="${escapeHtml(resolveSafeImageUrl(product.image))}" alt="${escapeHtml(product.name)}">
             </div>
           </div>
 
           <div class="explorer-specs-panel">
-            <span class="product-card-cat" style="margin-bottom:0.2rem; display:block;">${product.categoryLabel}</span>
-            <h3 style="margin-bottom:0.8rem; font-size:1.35rem;">${product.name}</h3>
+            <span class="product-card-cat" style="margin-bottom:0.2rem; display:block;">${escapeHtml(product.categoryLabel)}</span>
+            <h3 style="margin-bottom:0.8rem; font-size:1.35rem;">${escapeHtml(product.name)}</h3>
             <ul class="explorer-spec-list">
-              <li class="explorer-spec-row"><strong>Origin</strong><span>${product.origin || 'Indian Estate Reserve'}</span></li>
-              <li class="explorer-spec-row"><strong>Roast / Grade</strong><span>${product.roastOrGrade || 'Small-Batch'}</span></li>
-              <li class="explorer-spec-row"><strong>Gear</strong><span>${brewGuide.equipment}</span></li>
-              <li class="explorer-spec-row"><strong>Brew Ratio</strong><span>${brewGuide.ratio}</span></li>
-              <li class="explorer-spec-row"><strong>Temp &amp; Time</strong><span>${brewGuide.temp} • ${brewGuide.time}</span></li>
+              <li class="explorer-spec-row"><strong>Origin</strong><span>${escapeHtml(product.origin || 'Indian Estate Reserve')}</span></li>
+              <li class="explorer-spec-row"><strong>Roast / Grade</strong><span>${escapeHtml(product.roastOrGrade || 'Small-Batch')}</span></li>
+              <li class="explorer-spec-row"><strong>Gear</strong><span>${escapeHtml(brewGuide.equipment)}</span></li>
+              <li class="explorer-spec-row"><strong>Brew Ratio</strong><span>${escapeHtml(brewGuide.ratio)}</span></li>
+              <li class="explorer-spec-row"><strong>Temp &amp; Time</strong><span>${escapeHtml(brewGuide.temp)} • ${escapeHtml(brewGuide.time)}</span></li>
             </ul>
             <div class="product-card-tags" style="margin-bottom:0.75rem;">
               ${notesHTML}
@@ -448,9 +636,12 @@ function setupQuickAddButtons() {
     const defaultVariant = (product.variants && (product.variants.find(v => v.default) || product.variants[0]));
     const grindList = product.grindOptions || [];
     const defaultGrind = grindList.find(g => g.default) || grindList[0] || { id: 'standard' };
-    addToCart(product.id, defaultVariant ? defaultVariant.weight : '250g', 1, defaultGrind.id);
+    addToCart(product.id, defaultVariant ? defaultVariant.weight : '100g', 1, defaultGrind.id);
+    if (typeof launchFlyToBag === 'function') {
+      launchFlyToBag(btn, product.labelImage || product.image);
+    }
     if (typeof openBagDrawer === 'function' && !window.location.pathname.endsWith('cart.html')) {
-      openBagDrawer();
+      setTimeout(() => openBagDrawer(), 480);
     }
   });
 }
@@ -696,113 +887,210 @@ function renderHeroSlider() {
   const slides = STORE_MEDIA_CONFIG.heroSlides;
   if (!slides.length) return;
 
+  const SIZE_SCALE = { '50g': 0.84, '100g': 0.94, '250g': 1.02, '500g': 1.10 };
   let currentIdx = 0;
+  let heroSize = '100g';
+  let autoPlay = true;
+  let hoverPaused = false;
   let autoTimer = null;
+  let isTransitioning = false;
+  let rotY = 0, rotX = -7, isDragging = false, dragSX = 0, dragSY = 0, baseRY = 0, baseRX = -7, floatPhase = 0;
 
-  const drawHero = () => {
-    const slide = slides[currentIdx] || slides[0];
-    if (slide.bgGradient) {
-      heroRoot.style.background = slide.bgGradient;
-    }
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const getVariantPrice = (slide, wt) => {
+    const prod = PRODUCTS.find(p => p.id === Number(slide.productId));
+    const v = prod && Array.isArray(prod.variants) ? prod.variants.find(x => x.weight === wt) : null;
+    return v ? Number(v.price) : 449;
+  };
 
-    const dotsHTML = slides.map((s, i) => `
-      <button type="button" class="slider-dot ${i === currentIdx ? 'active' : ''}" data-hero-dot="${i}" aria-label="Go to slide ${i + 1}: ${s.watermark || s.title}"></button>
-    `).join('');
+  heroRoot.innerHTML = `
+    <div class="container fizz-stage">
+      <div class="fizz-topbar-meta">
+        <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>3D FLAVOR SPIN • <span id="store-product-count">${PRODUCTS.length}</span> FLAVORS</span>
+          <button type="button" class="bw-autoplay-pill" id="hero-autoplay-btn"><span class="bw-dot-live"></span><span id="hero-autoplay-lbl">AUTO-SPIN ON</span></button>
+          <span class="bw-drag-hint">↔ Drag bottle 360°</span>
+        </span>
+        <span class="fizz-counter" id="hero-counter">01 <span>/ ${pad2(slides.length)}</span></span>
+      </div>
 
-    heroRoot.innerHTML = `
-      <div class="hero-watermark" aria-hidden="true">${slide.watermark || 'ESTATE RESERVE'}</div>
-      <div class="container hero-slide-content">
-        <div class="hero-grid">
-          <div class="hero-content">
-            <span class="hero-kicker-pill">${slide.kicker || '☕ Bluewell Ventures'}</span>
-            <h1>${slide.title}</h1>
-            <p>${slide.subtitle}</p>
-            <div class="hero-actions">
-              <a href="${slide.primaryCtaHref || 'shop.html'}" class="btn btn-primary">${slide.primaryCtaText || 'Explore Blends'}</a>
-              <a href="${slide.secondaryCtaHref || 'shop.html'}" class="btn btn-outline" style="color:#FFFCF7; border-color:rgba(255,252,247,0.75);">${slide.secondaryCtaText || 'Browse Catalog'}</a>
-            </div>
-            <div class="hero-badges">
-              <div class="hero-stat">
-                <strong id="store-product-count">${PRODUCTS.length}</strong>
-                <span>Signature Blends</span>
-              </div>
-              <div class="hero-stat">
-                <strong>5 Grinds</strong>
-                <span>Filter to French Press</span>
-              </div>
-              <div class="hero-stat">
-                <strong>₹0</strong>
-                <span>Delivery On ₹999+</span>
-              </div>
-            </div>
-          </div>
-          <div class="hero-media">
-            <div class="hero-image-card hero-float-media">
-              ${buildStoreMediaHTML(slide)}
-              <div class="brand-seal-overlay">
-                <img src="assets/bluewell-logo.png?v=20261206b" alt="Bluewell Ventures emblem">
-                <span>Bluewell™<br>Estate Reserve</span>
-              </div>
-            </div>
+      <div class="fizz-center-stage">
+        <div class="fizz-split-word fizz-split-left" id="hero-split-left" aria-hidden="true">PURE</div>
+        <div class="scene-3d" id="hero-scene-3d">
+          <div class="wt-orbit-pill" id="hero-wt-pill">100g</div>
+          <div class="bottle-floor-shadow"></div>
+          <div class="bottle-rig" id="hero-bottle-rig"></div>
+        </div>
+        <div class="fizz-split-word fizz-split-right" id="hero-split-right" aria-hidden="true">CLASSIC</div>
+      </div>
+
+      <div class="fizz-bottom-bar">
+        <div class="fizz-caption-block">
+          <span class="fizz-caption-kicker" id="hero-kicker"></span>
+          <p id="hero-subtitle"></p>
+          <div class="hero-size-row" id="hero-size-row">
+            ${['50g', '100g', '250g', '500g'].map(s => `<button type="button" class="bw-size-chip ${s === '100g' ? 'active' : ''}" data-hero-size="${s}">${s}</button>`).join('')}
+            <span class="bw-hero-price" id="hero-price-lbl">₹449 • 100g</span>
           </div>
         </div>
 
-        <div class="hero-slider-controls">
-          <span class="hero-offer-pill">✨ ${slide.offerBadge || 'Freshly Milled to Order'}</span>
-          <div class="slider-nav-cluster">
-            <div class="slider-dots" role="tablist" aria-label="Hero slide indicators">
-              ${dotsHTML}
-            </div>
-            <button type="button" class="slider-arrow-btn" id="hero-prev-btn" aria-label="Previous hero slide">‹</button>
-            <button type="button" class="slider-arrow-btn" id="hero-next-btn" aria-label="Next hero slide">›</button>
+        <div class="fizz-controls-right">
+          <div class="fizz-progress-bars" id="hero-bars" role="tablist">
+            ${slides.map((s, i) => `<button type="button" class="fizz-bar-btn ${i === 0 ? 'active' : ''}" data-hero-dot="${i}" aria-label="Show ${escapeHtml(s.title)}"></button>`).join('')}
+          </div>
+          <div class="fizz-cta-row">
+            <button type="button" class="slider-arrow-btn" id="hero-prev-btn" aria-label="Previous flavor">‹</button>
+            <button type="button" class="slider-arrow-btn" id="hero-next-btn" aria-label="Next flavor">›</button>
+            <button type="button" class="btn btn-primary" id="hero-add-btn">+ Add Bottle →</button>
           </div>
         </div>
       </div>
-    `;
+    </div>
+  `;
 
-    const prevBtn = document.getElementById('hero-prev-btn');
-    const nextBtn = document.getElementById('hero-next-btn');
-    if (prevBtn) {
-      prevBtn.addEventListener('click', () => {
-        currentIdx = (currentIdx - 1 + slides.length) % slides.length;
-        drawHero();
-        restartTimer();
-      });
+  const applyTransform = (extraY = 0, scaleMul = 1) => {
+    const rig = document.getElementById('hero-bottle-rig');
+    if (!rig) return;
+    const sc = (SIZE_SCALE[heroSize] || 0.94) * scaleMul;
+    rig.style.transform = `translateY(${extraY.toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+  };
+
+  const paintSlide = (idx) => {
+    const s = slides[idx] || slides[0];
+    heroRoot.style.backgroundColor = s.bgColor || '#f7cf97';
+    heroRoot.style.backgroundImage = s.bgGradient || 'none';
+    heroRoot.style.setProperty('--hero-bg', s.bgColor || '#f7cf97');
+    heroRoot.style.setProperty('--hero-ink', s.inkColor || '#1b1b1b');
+    // Dynamic single site-wide accent color synced to active 3D hero bottle!
+    document.documentElement.style.setProperty('--site-accent', s.siteAccent || s.labelAccent || '#e06d22');
+    if (s.darkHero) {
+      heroRoot.style.setProperty('--hero-bar-track', 'rgba(255,244,230,0.28)');
+      heroRoot.style.setProperty('--hero-bar-fill', '#f5d39f');
+      heroRoot.style.setProperty('--hero-chip-bg', 'rgba(255,244,230,0.16)');
+      heroRoot.style.setProperty('--hero-chip-ink', '#fff4e6');
+      heroRoot.style.setProperty('--hero-chip-border', 'rgba(255,244,230,0.34)');
+    } else {
+      heroRoot.style.setProperty('--hero-bar-track', 'rgba(27,27,27,0.22)');
+      heroRoot.style.setProperty('--hero-bar-fill', '#1b1b1b');
+      heroRoot.style.setProperty('--hero-chip-bg', 'rgba(255,255,255,0.62)');
+      heroRoot.style.setProperty('--hero-chip-ink', '#1b1b1b');
+      heroRoot.style.setProperty('--hero-chip-border', 'rgba(27,27,27,0.26)');
     }
-    if (nextBtn) {
-      nextBtn.addEventListener('click', () => {
-        currentIdx = (currentIdx + 1) % slides.length;
-        drawHero();
-        restartTimer();
-      });
+    document.getElementById('hero-counter').innerHTML = `${pad2(idx + 1)} <span>/ ${pad2(slides.length)}</span>`;
+    document.getElementById('hero-split-left').textContent = s.splitLeft || 'BLUE';
+    document.getElementById('hero-split-right').textContent = s.splitRight || 'WELL';
+    document.getElementById('hero-kicker').textContent = s.kicker || '';
+    document.getElementById('hero-subtitle').textContent = s.subtitle || '';
+    document.getElementById('hero-wt-pill').textContent = heroSize;
+    document.getElementById('hero-price-lbl').textContent = `₹${getVariantPrice(s, heroSize)} • ${heroSize}`;
+    const prod = PRODUCTS.find(p => p.id === Number(s.productId));
+    const mergedSlide = (prod && prod.bottlePhoto)
+      ? { ...s, bottlePhoto: prod.bottlePhoto }
+      : (prod && prod.labelImage && !s.labelImage ? { ...s, labelImage: prod.labelImage } : s);
+    document.getElementById('hero-bottle-rig').innerHTML = build3DGlassBottleHTML(mergedSlide);
+    heroRoot.querySelectorAll('[data-hero-dot]').forEach((d, i) => d.classList.toggle('active', i === idx));
+  };
+
+  const goTo = (nextIdx) => {
+    const target = (nextIdx + slides.length) % slides.length;
+    if (isTransitioning || target === currentIdx) { restartTimer(); return; }
+    isTransitioning = true;
+    const dir = (nextIdx > currentIdx || (currentIdx === slides.length - 1 && nextIdx === 0)) ? 1 : -1;
+    const sl = document.getElementById('hero-split-left');
+    const sr = document.getElementById('hero-split-right');
+    const scene = document.getElementById('hero-scene-3d');
+    sl.classList.add('out-l');
+    sr.classList.add('out-r');
+    scene.classList.add('airborne');
+
+    const t0 = performance.now(), dur = 800, startRY = rotY;
+    let swapped = false;
+    function frame(now) {
+      const t = Math.min(1, (now - t0) / dur);
+      const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      rotY = startRY + dir * 360 * ease;
+      applyTransform(-Math.sin(t * Math.PI) * 24, 1 + Math.sin(t * Math.PI) * 0.08);
+      if (!swapped && t >= 0.48) {
+        swapped = true;
+        currentIdx = target;
+        paintSlide(currentIdx);
+        sl.classList.remove('out-l');
+        sr.classList.remove('out-r');
+      }
+      if (t < 1) requestAnimationFrame(frame);
+      else { rotY = 0; rotX = -7; applyTransform(0, 1); scene.classList.remove('airborne'); isTransitioning = false; }
     }
-    heroRoot.querySelectorAll('[data-hero-dot]').forEach(dot => {
-      dot.addEventListener('click', () => {
-        currentIdx = Number(dot.getAttribute('data-hero-dot')) || 0;
-        drawHero();
-        restartTimer();
-      });
-    });
+    requestAnimationFrame(frame);
+    restartTimer();
   };
 
   const restartTimer = () => {
-    if (autoTimer) clearInterval(autoTimer);
-    const delay = Number(STORE_MEDIA_CONFIG.heroAutoSlideMs) || 0;
-    if (delay > 0 && slides.length > 1) {
-      autoTimer = setInterval(() => {
-        currentIdx = (currentIdx + 1) % slides.length;
-        drawHero();
-      }, delay);
+    if (autoTimer) clearTimeout(autoTimer);
+    const delay = Number(STORE_MEDIA_CONFIG.heroAutoSlideMs) || 2800;
+    if (autoPlay && !hoverPaused && slides.length > 1) {
+      autoTimer = setTimeout(() => goTo(currentIdx + 1), delay);
     }
   };
 
-  heroRoot.addEventListener('mouseenter', () => {
-    if (autoTimer) clearInterval(autoTimer);
+  const scene = document.getElementById('hero-scene-3d');
+  scene.addEventListener('pointerdown', (e) => {
+    isDragging = true; dragSX = e.clientX; dragSY = e.clientY; baseRY = rotY; baseRX = rotX;
+    hoverPaused = true; clearTimeout(autoTimer); scene.setPointerCapture(e.pointerId);
   });
-  heroRoot.addEventListener('mouseleave', restartTimer);
+  scene.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    rotY = baseRY + (e.clientX - dragSX) * 0.75;
+    rotX = Math.max(-24, Math.min(18, baseRX - (e.clientY - dragSY) * 0.25));
+    applyTransform(0, 1);
+  });
+  scene.addEventListener('pointerup', () => { isDragging = false; });
+  scene.addEventListener('mouseenter', () => { hoverPaused = true; clearTimeout(autoTimer); });
+  scene.addEventListener('mouseleave', () => { if (!isDragging) { hoverPaused = false; restartTimer(); } });
 
-  drawHero();
+  document.getElementById('hero-prev-btn').addEventListener('click', () => goTo(currentIdx - 1));
+  document.getElementById('hero-next-btn').addEventListener('click', () => goTo(currentIdx + 1));
+  heroRoot.querySelectorAll('[data-hero-dot]').forEach(dot => {
+    dot.addEventListener('click', () => goTo(Number(dot.getAttribute('data-hero-dot')) || 0));
+  });
+  heroRoot.querySelectorAll('[data-hero-size]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      heroSize = btn.getAttribute('data-hero-size');
+      heroRoot.querySelectorAll('[data-hero-size]').forEach(b => b.classList.toggle('active', b === btn));
+      const pill = document.getElementById('hero-wt-pill');
+      pill.textContent = heroSize;
+      pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 280);
+      document.getElementById('hero-price-lbl').textContent = `₹${getVariantPrice(slides[currentIdx], heroSize)} • ${heroSize}`;
+      applyTransform(0, 1);
+    });
+  });
+  document.getElementById('hero-autoplay-btn').addEventListener('click', () => {
+    autoPlay = !autoPlay;
+    document.getElementById('hero-autoplay-btn').classList.toggle('paused', !autoPlay);
+    document.getElementById('hero-autoplay-lbl').textContent = autoPlay ? 'AUTO-SPIN ON' : 'PAUSED';
+    restartTimer();
+  });
+  document.getElementById('hero-add-btn').addEventListener('click', () => {
+    const s = slides[currentIdx];
+    const prod = PRODUCTS.find(p => p.id === Number(s.productId));
+    if (!prod) return;
+    const gr = (prod.grindOptions && prod.grindOptions[0]) ? prod.grindOptions[0].id : 'glass-bottle';
+    addToCart(prod.id, heroSize, 1, gr);
+    launchFlyToBag(scene, resolveSafeImageUrl(prod.bottlePhoto || s.labelImage || s.src));
+  });
+
+  function idleLoop() {
+    if (!isDragging && !isTransitioning) {
+      floatPhase += 0.022;
+      const sway = (autoPlay && !hoverPaused) ? Math.sin(floatPhase * 0.7) * 8 : 0;
+      const rig = document.getElementById('hero-bottle-rig');
+      if (rig) rig.style.transform = `translateY(${(Math.sin(floatPhase) * 6).toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${(rotY + sway).toFixed(2)}deg) scale(${(SIZE_SCALE[heroSize] || 0.94).toFixed(3)})`;
+    }
+    requestAnimationFrame(idleLoop);
+  }
+
+  paintSlide(0);
   restartTimer();
+  idleLoop();
 }
 
 function renderEstateReels() {
@@ -968,6 +1256,47 @@ function renderStoryPlantShowcases() {
   });
 }
 
+function setupScrollSpyNav() {
+  const navLinks = Array.from(document.querySelectorAll('.nav-links a'));
+  if (!navLinks.length) return;
+  const sectionMap = [
+    { id: 'hero-slider-root', href: 'index.html' },
+    { id: 'lineup', href: '#lineup' },
+    { id: 'sizes', href: '#lineup' },
+    { id: 'craft', href: '#craft' },
+    { id: 'our-story', href: '#our-story' },
+    { id: 'faq', href: '#faq' }
+  ].map(entry => ({ ...entry, el: document.getElementById(entry.id) })).filter(x => x.el);
+
+  if (sectionMap.length < 2) return;
+
+  const setActive = (targetHref) => {
+    navLinks.forEach(a => {
+      const h = a.getAttribute('href');
+      a.classList.toggle('active', h === targetHref);
+    });
+  };
+
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const scrollPos = window.scrollY + window.innerHeight * 0.34;
+    let activeHref = 'index.html';
+    for (const s of sectionMap) {
+      if (s.el.offsetTop <= scrollPos) activeHref = s.href;
+    }
+    setActive(activeHref);
+  };
+
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(update);
+    }
+  }, { passive: true });
+  update();
+}
+
 function setupScrollReveals() {
   const targets = document.querySelectorAll('main > section:not(:first-child)');
   if (!targets.length || typeof IntersectionObserver === 'undefined') return;
@@ -1094,27 +1423,23 @@ function renderProductDetailPage() {
     container.innerHTML = `
       <div class="product-detail-grid">
         <div class="detail-gallery">
-          <div class="detail-main-img">
-            <img src="${product.image}" alt="${product.name}" id="detail-active-img">
-            <div class="brand-seal-overlay">
-              <img src="assets/bluewell-logo.png?v=20261206b" alt="Bluewell Ventures seal">
-              <span>Estate Grade<br>Small-Batch</span>
-            </div>
+          <div class="detail-main-img" style="background:${escapeHtml(product.cardBg || '#fbf0df')}; display:flex; align-items:center; justify-content:center; padding:2rem 1rem;">
+            ${buildMiniGlassBottleHTML(product, currentVariant.weight, 1.45)}
           </div>
         </div>
 
         <div class="detail-info">
           <div class="detail-header-meta">
-            <span class="category">${product.categoryLabel}</span>
-            <h1 style="font-size: clamp(1.75rem, 3.5vw, 2.3rem); margin: 0.25rem 0;">${product.name}</h1>
+            <span class="category">${escapeHtml(product.categoryLabel)}</span>
+            <h1 style="font-size: clamp(1.75rem, 3.5vw, 2.3rem); margin: 0.25rem 0;">${escapeHtml(product.name)}</h1>
             <div class="detail-meta-badges">
-              ${product.roastOrGrade ? `<span class="meta-spec-badge">🔥 ${product.roastOrGrade}</span>` : ''}
-              ${product.origin ? `<span class="meta-spec-badge">📍 ${product.origin}</span>` : ''}
+              ${product.roastOrGrade ? `<span class="meta-spec-badge">🔥 ${escapeHtml(product.roastOrGrade)}</span>` : ''}
+              ${product.origin ? `<span class="meta-spec-badge">📍 ${escapeHtml(product.origin)}</span>` : ''}
             </div>
           </div>
 
           <p style="font-size: 1.02rem; color: var(--text-muted); margin-bottom: 1.4rem;">
-            ${product.description}
+            ${escapeHtml(product.description)}
           </p>
 
           <div style="margin-bottom: 1.4rem;">
@@ -1225,6 +1550,7 @@ function renderProductDetailPage() {
 // 6. CART & CHECKOUT PAGE (ALL BOTTLENECKS RESOLVED)
 // ==========================================
 let appliedPromo = null;
+let _otpCountdownTimer = null;
 let checkoutDraftState = {
   name: '',
   email: '',
@@ -1233,7 +1559,7 @@ let checkoutDraftState = {
   city: '',
   state: '',
   pincode: '',
-  paymentMethod: 'online_gateway',
+  paymentMethod: 'whatsapp_order',
   otpCodeInput: '',
   utr: '',
   consent: false
@@ -1252,7 +1578,7 @@ function captureCheckoutDraftState() {
     city: (document.getElementById('cust-city') || {}).value || '',
     state: (document.getElementById('cust-state') || {}).value || '',
     pincode: (document.getElementById('cust-pincode') || {}).value || '',
-    paymentMethod: checkoutDraftState.paymentMethod || 'online_gateway',
+    paymentMethod: checkoutDraftState.paymentMethod || 'whatsapp_order',
     otpCodeInput: (document.getElementById('whatsapp-otp-input') || {}).value || '',
     utr: (document.getElementById('cust-utr') || {}).value || '',
     consent: Boolean((document.getElementById('cust-consent') || {}).checked)
@@ -1265,14 +1591,9 @@ function renderCartPage() {
   if (!container) return;
 
   captureCheckoutDraftState();
-  if (!STORE_CONFIG.whatsappPaymentEnabled && checkoutDraftState.paymentMethod === 'prepaid_upi') {
-    checkoutDraftState.paymentMethod = STORE_CONFIG.onlineGatewayEnabled ? 'online_gateway' : 'cod';
-  }
-  if (!STORE_CONFIG.codEnabled && checkoutDraftState.paymentMethod === 'cod') {
-    checkoutDraftState.paymentMethod = STORE_CONFIG.onlineGatewayEnabled ? 'online_gateway' : 'prepaid_upi';
-  }
-  if (!STORE_CONFIG.onlineGatewayEnabled && checkoutDraftState.paymentMethod === 'online_gateway') {
-    checkoutDraftState.paymentMethod = STORE_CONFIG.whatsappPaymentEnabled ? 'prepaid_upi' : 'cod';
+  // Online payment gateway is turned OFF; always use WhatsApp ordering flow
+  if (checkoutDraftState.paymentMethod !== 'whatsapp_order' && checkoutDraftState.paymentMethod !== 'prepaid_upi') {
+    checkoutDraftState.paymentMethod = 'whatsapp_order';
   }
 
   const cart = getCart();
@@ -1305,29 +1626,41 @@ function renderCartPage() {
   const freeThreshold = STORE_CONFIG.freeShippingThreshold;
   const shippingFee = (subtotal >= freeThreshold) ? 0 : STORE_CONFIG.flatShippingFee;
 
+  // Bug fix: re-validate promo minimum subtotal every render so removing items clears invalid promos
   let discount = 0;
+  const maxPromoCap = (typeof MAX_PROMO_DISCOUNT !== 'undefined' && Number.isFinite(Number(MAX_PROMO_DISCOUNT)) && Number(MAX_PROMO_DISCOUNT) > 0)
+    ? Number(MAX_PROMO_DISCOUNT)
+    : 1000;
   if (appliedPromo) {
-    if (appliedPromo.type === 'percent') {
-      discount = Math.round((subtotal * appliedPromo.value) / 100);
+    const promoVal = Number(appliedPromo.value);
+    const validType = appliedPromo.type === 'percent' || appliedPromo.type === 'flat';
+    if (subtotal < 500) {
+      showToast(`Offer '${appliedPromo.code}' removed — minimum order ₹500 required.`);
+      appliedPromo = null;
+    } else if (!validType || !Number.isFinite(promoVal) || promoVal <= 0) {
+      showToast(`Offer '${appliedPromo.code}' is misconfigured and was removed.`);
+      appliedPromo = null;
+    } else if (appliedPromo.type === 'percent') {
+      const safePct = Math.min(100, Math.max(0, promoVal));
+      discount = Math.min(maxPromoCap, Math.round((subtotal * safePct) / 100));
     } else if (appliedPromo.type === 'flat') {
-      discount = Math.min(appliedPromo.value, subtotal);
+      discount = Math.min(maxPromoCap, promoVal, subtotal);
     }
   }
 
   const grandTotal = Math.max(0, (subtotal + shippingFee) - discount);
-  const isPhoneVerified = window.BluewellBackend && window.BluewellBackend.isPhoneOtpVerified(checkoutDraftState.phone);
-  const otpSession = window.BluewellBackend ? window.BluewellBackend.getOtpSession() : null;
 
+  // Remove dead online gateway check and keep checkout smooth for WhatsApp
   const cartItemsHTML = cart.map((item, idx) => `
     <div class="cart-item">
       <div class="cart-item-img">
-        <img src="${item.image}" alt="${item.name}">
+        <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">
       </div>
       <div class="cart-item-info">
-        <h4><a href="product.html?id=${item.id}">${item.name}</a></h4>
+        <h4><a href="product.html?id=${encodeURIComponent(item.id)}">${escapeHtml(item.name)}</a></h4>
         <div class="cart-item-variant">
-          Pack: <strong>${item.weight}</strong>
-          ${item.grindLabel ? ` • Grind: <strong>${item.grindLabel}</strong>` : ''}
+          Pack: <strong>${escapeHtml(item.weight)}</strong>
+          ${item.grindLabel ? ` • Grind: <strong>${escapeHtml(item.grindLabel)}</strong>` : ''}
           • ₹${Number(item.price).toLocaleString('en-IN')} each
         </div>
         <div class="cart-item-row">
@@ -1376,7 +1709,7 @@ function renderCartPage() {
         </div>
         ${discount > 0 ? `
           <div class="summary-row" style="color:var(--accent);">
-            <span>Offer Discount (${appliedPromo.code})</span>
+            <span>Offer Discount (${escapeHtml(appliedPromo.code)})</span>
             <span>- ₹${discount.toLocaleString('en-IN')}</span>
           </div>
         ` : ''}
@@ -1387,50 +1720,38 @@ function renderCartPage() {
         </div>
 
         <div class="coupon-box">
-          <input type="text" id="coupon-input" placeholder="Enter approved offer code" value="${appliedPromo ? appliedPromo.code : ''}" aria-label="Offer code">
+          <input type="text" id="coupon-input" placeholder="Enter approved offer code" value="${appliedPromo ? escapeHtml(appliedPromo.code) : ''}" aria-label="Offer code">
           <button type="button" class="btn btn-outline" id="apply-coupon-btn" style="min-height:44px; padding: 0.5rem 1rem;">Apply</button>
         </div>
 
         <form id="checkout-form" class="checkout-form">
-          <h4 style="margin-bottom: 0.75rem; color: var(--espresso);">1. Choose Payment Mode</h4>
-          <div class="payment-methods" role="radiogroup" aria-label="Payment method">
-            ${STORE_CONFIG.onlineGatewayEnabled ? `
-              <div class="payment-tile ${checkoutDraftState.paymentMethod === 'online_gateway' ? 'active' : ''}" data-select-payment="online_gateway">
-                <div>
-                  <strong>Online Payment Gateway (${(STORE_CONFIG.gatewayProvider || 'Razorpay').toUpperCase()})</strong>
-                  <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.15rem;">
-                    Cards, UPI Intent, NetBanking &amp; Wallets (${STORE_CONFIG.gatewayCreateOrderEndpoint ? 'Live Gateway' : 'Sandbox Prep Mode'}).
-                  </p>
-                </div>
-                <span class="payment-status-pill ${checkoutDraftState.paymentMethod === 'online_gateway' ? 'pill-success' : ''}">
-                  ${checkoutDraftState.paymentMethod === 'online_gateway' ? 'Selected' : 'Select'}
-                </span>
-              </div>
-            ` : ''}
+          <h4 style="margin-bottom: 0.75rem; color: var(--espresso);">1. Order via WhatsApp</h4>
+          <div class="whatsapp-notice-banner">
+            <span style="font-size:1.25rem;" aria-hidden="true">💬</span>
+            <div>
+              <strong>Direct WhatsApp Ordering Active</strong>
+              <p style="margin-top:0.15rem;">Online payment gateway is turned off. Submit your details below to generate a verified order message and confirm fresh stock &amp; payment directly on WhatsApp.</p>
+            </div>
+          </div>
 
-            ${STORE_CONFIG.whatsappPaymentEnabled ? `
-              <div class="payment-tile ${checkoutDraftState.paymentMethod === 'prepaid_upi' ? 'active' : ''}" data-select-payment="prepaid_upi">
-                <div>
-                  <strong>Prepaid Direct Merchant UPI &amp; QR (0% Fee)</strong>
-                  <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.15rem;">Scan Merchant QR or tap UPI App button &amp; enter 12-digit UTR.</p>
-                </div>
-                <span class="payment-status-pill ${checkoutDraftState.paymentMethod === 'prepaid_upi' ? 'pill-success' : ''}">
-                  ${checkoutDraftState.paymentMethod === 'prepaid_upi' ? 'Selected' : 'Select'}
-                </span>
-              </div>
-            ` : ''}
-
-            <div class="payment-tile ${checkoutDraftState.paymentMethod === 'cod' ? 'active' : ''} ${!STORE_CONFIG.codEnabled ? 'disabled' : ''}" data-select-payment="cod">
+          <div class="payment-methods" role="radiogroup" aria-label="Order method">
+            <div class="payment-tile ${checkoutDraftState.paymentMethod === 'whatsapp_order' ? 'active' : ''}" data-select-payment="whatsapp_order">
               <div>
-                <strong>Cash on Delivery (COD)</strong>
-                <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.15rem;">
-                  ${STORE_CONFIG.codEnabled
-                    ? 'Pay at doorstep upon delivery via Shiprocket courier.'
-                    : 'Currently turned OFF by store admin (toggle in Admin Portal).'}
-                </p>
+                <strong>Order on WhatsApp (Confirm Stock First)</strong>
+                <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.15rem;">Send your verified cart to Bluewell Ventures on WhatsApp and pay after stock confirmation.</p>
               </div>
-              <span class="payment-status-pill ${checkoutDraftState.paymentMethod === 'cod' ? 'pill-success' : ''}">
-                ${STORE_CONFIG.codEnabled ? (checkoutDraftState.paymentMethod === 'cod' ? 'Selected' : 'Available') : 'Disabled'}
+              <span class="payment-status-pill ${checkoutDraftState.paymentMethod === 'whatsapp_order' ? 'pill-success' : ''}">
+                ${checkoutDraftState.paymentMethod === 'whatsapp_order' ? 'Selected' : 'Select'}
+              </span>
+            </div>
+
+            <div class="payment-tile ${checkoutDraftState.paymentMethod === 'prepaid_upi' ? 'active' : ''}" data-select-payment="prepaid_upi">
+              <div>
+                <strong>Direct UPI + WhatsApp Confirmation (Optional)</strong>
+                <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.15rem;">View UPI ID / QR, optionally enter your 12-digit UTR, then send on WhatsApp.</p>
+              </div>
+              <span class="payment-status-pill ${checkoutDraftState.paymentMethod === 'prepaid_upi' ? 'pill-success' : ''}">
+                ${checkoutDraftState.paymentMethod === 'prepaid_upi' ? 'Selected' : 'Select'}
               </span>
             </div>
           </div>
@@ -1440,110 +1761,92 @@ function renderCartPage() {
           <div class="form-row-grid">
             <div class="form-group">
               <label for="cust-name">Full Name *</label>
-              <input type="text" id="cust-name" class="form-control" required placeholder="Your full name" autocomplete="name" value="${checkoutDraftState.name.replace(/"/g, '&quot;')}">
+              <input type="text" id="cust-name" class="form-control" required placeholder="Your full name" autocomplete="name" value="${escapeHtml(checkoutDraftState.name)}">
             </div>
             <div class="form-group">
-              <label for="cust-email">Email Address (For Tracking &amp; Receipt) *</label>
-              <input type="email" id="cust-email" class="form-control" required placeholder="you@example.com" autocomplete="email" value="${(checkoutDraftState.email || '').replace(/"/g, '&quot;')}">
+              <label for="cust-email">Email Address (Optional)</label>
+              <input type="email" id="cust-email" class="form-control" placeholder="you@example.com" autocomplete="email" value="${escapeHtml(checkoutDraftState.email || '')}">
             </div>
           </div>
 
           <div class="form-group">
-            <label for="cust-phone">10-Digit Mobile Number (For Courier Updates) *</label>
-            <input type="tel" id="cust-phone" class="form-control" required placeholder="e.g. 9876543210" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number starting with 6-9" autocomplete="tel" value="${checkoutDraftState.phone.replace(/"/g, '&quot;')}">
+            <label for="cust-phone">10-Digit WhatsApp Number *</label>
+            <input type="tel" id="cust-phone" class="form-control" required placeholder="e.g. 9876543210" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number starting with 6-9" autocomplete="tel" value="${escapeHtml(checkoutDraftState.phone)}">
           </div>
 
-          ${(STORE_CONFIG.whatsappPaymentEnabled && STORE_CONFIG.whatsappOtpEnabled) ? `
-            <div class="otp-verification-card" id="whatsapp-otp-card">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-                <strong style="font-size:0.88rem; color:var(--espresso);">
-                  📲 WhatsApp OTP Verification ${checkoutDraftState.paymentMethod === 'cod' ? '(Required for COD)' : '(Recommended)'}
-                </strong>
-                <span class="payment-status-pill ${isPhoneVerified ? 'pill-success' : ''}" id="otp-status-badge">
-                  ${isPhoneVerified ? '✓ Verified' : 'Unverified'}
-                </span>
-              </div>
-              <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.35rem;">
-                Step A: Click "Generate OTP". Step B: Verify code &amp; send your order from the same WhatsApp number (+91).
-              </p>
-              <div class="otp-input-row">
-                <button type="button" class="btn btn-forest" id="send-whatsapp-otp-btn" style="min-height:42px; padding:0.45rem 0.9rem; font-size:0.82rem;">
-                  Generate OTP
-                </button>
-                <input type="text" id="whatsapp-otp-input" class="form-control" maxlength="6" placeholder="6-digit OTP" value="${checkoutDraftState.otpCodeInput.replace(/"/g, '&quot;')}" style="min-height:42px; padding:0.45rem 0.6rem;">
-                <button type="button" class="btn btn-outline" id="verify-whatsapp-otp-btn" style="min-height:42px; padding:0.45rem 0.9rem; font-size:0.82rem;">
-                  Verify OTP
-                </button>
-              </div>
-              ${otpSession && !isPhoneVerified ? `
-                <div style="margin-top:0.55rem;">
-                  <a href="${window.BluewellBackend.getWhatsAppOtpChallengeUrl(checkoutDraftState.phone)}" target="_blank" rel="noopener" style="font-size:0.78rem; color:var(--primary); font-weight:700; text-decoration:underline;">
-                    💬 Optional: Send OTP Verification Ping from Your WhatsApp →
-                  </a>
+          ${(STORE_CONFIG.whatsappPaymentEnabled && typeof window.BluewellBackend !== 'undefined') ? (() => {
+            const otpSess = window.BluewellBackend.getOtpSession ? window.BluewellBackend.getOtpSession() : null;
+            const cleanDraftPhone = String(checkoutDraftState.phone || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+            const activeForPhone = otpSess && otpSess.phone === cleanDraftPhone && Date.now() <= otpSess.expiresAt;
+            const remSec = activeForPhone ? Math.max(0, Math.ceil((otpSess.expiresAt - Date.now()) / 1000)) : 0;
+            const isExpired = otpSess && otpSess.phone === cleanDraftPhone && Date.now() > otpSess.expiresAt;
+            return `
+              <div class="otp-onscreen-box" style="background:#FFF8E7; border:1.5px solid #E3C07B; border-radius:12px; padding:0.85rem 1rem; margin-bottom:1rem;">
+                <p style="margin:0 0 0.45rem; font-size:0.8rem; color:#5C4018; font-weight:700;">
+                  📌 Note: Your WhatsApp OTP will be generated directly on this screen below — please watch this box after clicking Generate OTP. Valid for 1 minute (click Resend OTP if it expires).
+                </p>
+                <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+                  <button type="button" class="btn btn-outline" id="send-whatsapp-otp-btn" style="min-height:38px; padding:0.35rem 0.85rem; font-size:0.8rem;">
+                    ${(activeForPhone || isExpired) ? '↻ Resend OTP' : 'Generate WhatsApp OTP'}
+                  </button>
+                  <input type="text" id="whatsapp-otp-input" class="form-control" maxlength="6" placeholder="6-digit OTP" value="${escapeHtml(checkoutDraftState.otpCodeInput || '')}" style="max-width:130px; min-height:38px; font-size:0.88rem; letter-spacing:0.12em; font-weight:700; text-align:center; color:#1B1B1B; background:#FFFFFF;">
+                  <button type="button" class="btn btn-primary" id="verify-whatsapp-otp-btn" style="min-height:38px; padding:0.35rem 0.9rem; font-size:0.8rem;">Verify OTP</button>
                 </div>
-              ` : ''}
-            </div>
-          ` : ''}
+                ${activeForPhone ? (otpSess.verified
+                  ? `<div style="margin-top:0.55rem; font-size:0.82rem; font-weight:800; color:#1B7F44;">✓ WhatsApp number +91 ${escapeHtml(otpSess.phone)} verified!</div>`
+                  : `<div id="onscreen-otp-readout" style="margin-top:0.55rem; background:#1B1B1B; color:#F5D39F; border-radius:8px; padding:0.5rem 0.75rem; font-size:0.88rem; font-weight:800; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+                       <span>Your On-Screen OTP: <code style="font-size:1.15rem; letter-spacing:0.18em; color:#FFFFFF;">${escapeHtml(otpSess.code)}</code></span>
+                       <span id="onscreen-otp-timer" style="font-size:0.74rem; color:#D8C8AE;">Valid for ${remSec}s • Click Verify OTP</span>
+                     </div>`) : (isExpired ? `<div style="margin-top:0.5rem; font-size:0.8rem; font-weight:700; color:#B42318;">OTP expired. Click <strong>Resend OTP</strong> to generate a new code.</div>` : '')}
+              </div>
+            `;
+          })() : ''}
 
           <div class="form-group">
             <label for="cust-address">Street Address &amp; Landmark *</label>
-            <textarea id="cust-address" class="form-control" rows="2" required placeholder="House/flat no., building, street, landmark" autocomplete="street-address">${checkoutDraftState.address}</textarea>
+            <textarea id="cust-address" class="form-control" rows="2" required placeholder="House/flat no., building, street, landmark" autocomplete="street-address">${escapeHtml(checkoutDraftState.address)}</textarea>
           </div>
 
           <div class="form-row-grid">
             <div class="form-group">
               <label for="cust-city">City / Town *</label>
-              <input type="text" id="cust-city" class="form-control" required placeholder="Your city" autocomplete="address-level2" value="${checkoutDraftState.city.replace(/"/g, '&quot;')}">
+              <input type="text" id="cust-city" class="form-control" required placeholder="Your city" autocomplete="address-level2" value="${escapeHtml(checkoutDraftState.city)}">
             </div>
             <div class="form-group">
               <label for="cust-state">State *</label>
-              <input type="text" id="cust-state" class="form-control" required placeholder="e.g. Haryana, Karnataka" autocomplete="address-level1" value="${(checkoutDraftState.state || '').replace(/"/g, '&quot;')}">
+              <input type="text" id="cust-state" class="form-control" required placeholder="e.g. Haryana, Karnataka" autocomplete="address-level1" value="${escapeHtml(checkoutDraftState.state || '')}">
             </div>
           </div>
 
           <div class="form-group">
-            <label for="cust-pincode">Delivery PIN Code (Shiprocket Check) *</label>
-            <div style="display:flex; gap:0.5rem; align-items:center;">
-              <input type="text" id="cust-pincode" class="form-control" required placeholder="6-digit PIN code" pattern="[1-9][0-9]{5}" title="Enter a valid 6-digit Indian PIN code" autocomplete="postal-code" value="${checkoutDraftState.pincode.replace(/"/g, '&quot;')}">
-              ${STORE_CONFIG.shiprocketEnabled ? `
-                <button type="button" id="check-shiprocket-eta-btn" class="btn btn-outline" style="min-height:46px; padding:0.5rem 0.95rem; white-space:nowrap; font-size:0.82rem;">
-                  Check ETA
-                </button>
-              ` : ''}
-            </div>
-            ${STORE_CONFIG.shiprocketEnabled ? `
-              <div id="shiprocket-eta-status" style="margin-top:0.45rem; font-size:0.78rem; color:var(--text-muted);">
-                ${lastShiprocketCheck && lastShiprocketCheck.ok
-                  ? `<span style="color:var(--success); font-weight:700;">🚚 ${lastShiprocketCheck.courierName}: Est. ${lastShiprocketCheck.etd} (${lastShiprocketCheck.weightKg} kg from ${lastShiprocketCheck.pickupPincode})</span>`
-                  : `Dispatched via Shiprocket from Faridabad (${STORE_CONFIG.shiprocketPickupPincode || '121002'}). Enter PIN &amp; click Check ETA.`}
-              </div>
-            ` : ''}
+            <label for="cust-pincode">Delivery PIN Code *</label>
+            <input type="text" id="cust-pincode" class="form-control" required placeholder="6-digit PIN code" pattern="[1-9][0-9]{5}" title="Enter a valid 6-digit Indian PIN code" autocomplete="postal-code" value="${escapeHtml(checkoutDraftState.pincode)}">
           </div>
 
-          ${(STORE_CONFIG.whatsappPaymentEnabled && checkoutDraftState.paymentMethod === 'prepaid_upi') ? `
+          ${checkoutDraftState.paymentMethod === 'prepaid_upi' ? `
             <div class="upi-details-box" id="upi-display-area">
               <strong>Direct Merchant UPI &amp; QR Payment (0% Fee)</strong>
               <p class="upi-id-line">
                 <span>Merchant UPI ID:</span>
-                <code id="merchant-upi-code">${STORE_CONFIG.upiId || 'Configure in Admin Portal → Store Settings'}</code>
+                <code id="merchant-upi-code">${escapeHtml(STORE_CONFIG.upiId || 'Share on WhatsApp')}</code>
                 ${STORE_CONFIG.upiId ? `<button type="button" id="copy-upi-btn" class="btn btn-outline" style="min-height:28px; padding:0.15rem 0.55rem; font-size:0.72rem;">Copy UPI ID</button>` : ''}
               </p>
 
               ${grandTotal > 2000 ? `
                 <div style="background:#FFF3CD; color:#856404; border:1px solid #FFEEBA; padding:0.55rem 0.75rem; border-radius:8px; font-size:0.76rem; margin:0.65rem 0; text-align:left;">
-                  <strong>⚠️ Order Above ₹2,000 (NPCI Gallery QR Rule):</strong> Mobile UPI apps cap "Scan from Photo Gallery" at ₹2,000. For ₹${grandTotal.toLocaleString('en-IN')}, tap <strong>Pay via UPI App</strong> below, copy our UPI ID directly into GPay/PhonePe, or scan this screen from a second phone.
+                  <strong>⚠️ Order Above ₹2,000 (NPCI Gallery QR Rule):</strong> Mobile UPI apps cap "Scan from Photo Gallery" at ₹2,000. For ₹${grandTotal.toLocaleString('en-IN')}, tap <strong>Pay via UPI App</strong> below or copy our UPI ID directly into GPay/PhonePe.
                 </div>
               ` : ''}
 
               <div class="qr-placeholder" aria-label="UPI QR code">
                 ${STORE_CONFIG.upiQrImage
-                  ? `<img src="${STORE_CONFIG.upiQrImage}" alt="Bluewell Ventures Merchant UPI QR Code">`
-                  : `<span>Upload Merchant QR in Admin Settings</span>`}
+                  ? `<img src="${escapeHtml(STORE_CONFIG.upiQrImage)}" alt="Bluewell Ventures Merchant UPI QR Code">`
+                  : `<span>UPI QR not configured</span>`}
               </div>
 
               ${upiUri ? `
                 <div style="display:flex; justify-content:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem;">
-                  <a href="${upiUri}" class="btn btn-forest" style="min-height:38px; padding:0.35rem 1rem; font-size:0.82rem;">
+                  <a href="${escapeHtml(upiUri)}" class="btn btn-forest" style="min-height:38px; padding:0.35rem 1rem; font-size:0.82rem;">
                     📱 Pay ₹${grandTotal.toLocaleString("en-IN")} via UPI App
                   </a>
                 </div>
@@ -1551,25 +1854,21 @@ function renderCartPage() {
 
               <div style="text-align:left; margin-top:0.5rem;">
                 <label for="cust-utr" style="display:block; font-size:0.78rem; font-weight:700; color:var(--espresso); margin-bottom:0.25rem;">
-                  12-Digit UPI UTR / Reference No. (Leave blank if paying after WhatsApp stock confirmation):
+                  12-Digit UPI UTR / Reference No. (Optional — leave blank if paying after WhatsApp confirmation):
                 </label>
-                <input type="text" id="cust-utr" class="form-control" pattern="[0-9]{12}" maxlength="12" placeholder="12-digit UPI UTR (e.g. 429112345678)" value="${(checkoutDraftState.utr || '').replace(/"/g, '&quot;')}" style="min-height:40px; font-size:0.85rem;">
+                <input type="text" id="cust-utr" class="form-control" pattern="[0-9]{12}" maxlength="12" placeholder="12-digit UPI UTR (e.g. 429112345678)" value="${escapeHtml(checkoutDraftState.utr || '')}" style="min-height:40px; font-size:0.85rem;">
               </div>
-              <p style="font-size:0.74rem; color:var(--text-muted); margin:0.5rem 0 0;">Every order includes a tamper-proof checksum verified against bank UTR records before dispatch.</p>
+              <p style="font-size:0.74rem; color:var(--text-muted); margin:0.5rem 0 0;">Every order includes a checksum verified against bank UTR records before dispatch.</p>
             </div>
           ` : ''}
 
           <label class="consent-box" for="cust-consent">
             <input type="checkbox" id="cust-consent" required ${checkoutDraftState.consent ? 'checked' : ''}>
-            <span>I agree to the <a href="terms-and-conditions.html" target="_blank" style="text-decoration:underline; color:var(--primary); font-weight:700;">Terms &amp; Conditions</a> and consent to Bluewell Ventures (${STORE_CONFIG.supportEmail || 'support@bluewellventures.in'}) processing my order details per our <a href="privacy-policy.html" target="_blank" style="text-decoration:underline; color:var(--primary); font-weight:700;">Privacy Policy</a>.</span>
+            <span>I agree to the <a href="terms-and-conditions.html" target="_blank" rel="noopener noreferrer" style="text-decoration:underline; color:var(--accent); font-weight:700;">Terms &amp; Conditions</a> and consent to Bluewell Ventures (${escapeHtml(STORE_CONFIG.supportEmail || 'support@bluewellventures.in')}) processing my order details per our <a href="privacy-policy.html" target="_blank" rel="noopener noreferrer" style="text-decoration:underline; color:var(--accent); font-weight:700;">Privacy Policy</a>.</span>
           </label>
 
-          <button type="submit" class="btn btn-primary btn-block" style="min-height: 52px; font-size: 1.02rem;">
-            ${checkoutDraftState.paymentMethod === 'online_gateway'
-              ? `Pay ₹${grandTotal.toLocaleString('en-IN')} Securely Online →`
-              : (checkoutDraftState.paymentMethod === 'cod'
-                ? 'Place Cash on Delivery Order →'
-                : 'Complete Prepaid Order →')}
+          <button type="submit" class="btn btn-whatsapp btn-block" style="min-height: 52px; font-size: 1.02rem;">
+            💬 Prepare WhatsApp Order (₹${grandTotal.toLocaleString('en-IN')}) →
           </button>
         </form>
       </div>
@@ -1620,9 +1919,11 @@ function renderCartPage() {
         return;
       }
       checkoutDraftState.phone = res.phone;
-      checkoutDraftState.otpCodeInput = res.code;
+      checkoutDraftState.otpCodeInput = '';
       renderCartPage();
-      showToast(`WhatsApp OTP for +91 ${res.phone}: ${res.code} (Click 'Verify OTP' to confirm)`);
+      const otpInputEl = document.getElementById('whatsapp-otp-input');
+      if (otpInputEl) { otpInputEl.value = ''; otpInputEl.focus(); }
+      showToast(`WhatsApp OTP for +91 ${res.phone}: ${res.code} — Type it manually into the OTP box (valid 1 minute).`, 20000);
     });
   }
 
@@ -1638,9 +1939,37 @@ function renderCartPage() {
         showToast(res.error);
         return;
       }
+      if (_otpCountdownTimer) { clearInterval(_otpCountdownTimer); _otpCountdownTimer = null; }
       showToast(`✓ WhatsApp number +91 ${res.phone} verified!`);
       renderCartPage();
     });
+  }
+
+  // Live 1-second OTP countdown ticker (clears previous timer to prevent leaks)
+  if (_otpCountdownTimer) { clearInterval(_otpCountdownTimer); _otpCountdownTimer = null; }
+  const otpTimerEl = document.getElementById('onscreen-otp-timer');
+  if (otpTimerEl && window.BluewellBackend && typeof window.BluewellBackend.getOtpSession === 'function') {
+    const updateOtpClock = () => {
+      const liveEl = document.getElementById('onscreen-otp-timer');
+      const liveSess = window.BluewellBackend.getOtpSession();
+      if (!liveEl || !liveSess || liveSess.verified) {
+        if (_otpCountdownTimer) { clearInterval(_otpCountdownTimer); _otpCountdownTimer = null; }
+        return;
+      }
+      const rem = Math.max(0, Math.ceil((liveSess.expiresAt - Date.now()) / 1000));
+      if (rem <= 0) {
+        const readout = document.getElementById('onscreen-otp-readout');
+        if (readout) {
+          readout.style.background = '#FDECEC';
+          readout.style.color = '#7B1818';
+          readout.textContent = 'OTP expired after 1 minute — click Resend OTP for a new code.';
+        }
+        if (_otpCountdownTimer) { clearInterval(_otpCountdownTimer); _otpCountdownTimer = null; }
+      } else {
+        liveEl.textContent = `Valid for ${rem}s • Click Verify OTP`;
+      }
+    };
+    _otpCountdownTimer = setInterval(updateOtpClock, 1000);
   }
 
   document.getElementById('apply-coupon-btn').addEventListener('click', () => {
@@ -1656,9 +1985,12 @@ function renderCartPage() {
       showToast("Minimum order of ₹500 required to apply any offer code.");
       return;
     }
-    if (PROMO_CODES[code]) {
-      appliedPromo = { ...PROMO_CODES[code], code: code };
-      showToast(`Offer '${code}' applied: ${appliedPromo.desc}`);
+    const hasPromo = typeof PROMO_CODES === 'object' && PROMO_CODES !== null && Object.prototype.hasOwnProperty.call(PROMO_CODES, code);
+    const promoDef = hasPromo ? PROMO_CODES[code] : null;
+    const validPromo = promoDef && (promoDef.type === 'percent' || promoDef.type === 'flat') && Number.isFinite(Number(promoDef.value)) && Number(promoDef.value) > 0;
+    if (validPromo) {
+      appliedPromo = { ...promoDef, value: Number(promoDef.value), code: code };
+      showToast(`Offer '${code}' applied: ${appliedPromo.desc || 'Discount applied'}`);
       renderCartPage();
     } else {
       showToast("No active promotion matches that code right now.");
@@ -1679,8 +2011,8 @@ function renderCartPage() {
       lastShiprocketCheck = res;
       if (statusEl) {
         statusEl.innerHTML = res.ok
-          ? `<span style="color:var(--success); font-weight:700;">🚚 ${res.courierName}: Est. ${res.etd} (${res.weightKg} kg from ${res.pickupPincode})</span>`
-          : `<span style="color:#9E2A2B; font-weight:700;">${res.error}</span>`;
+          ? `<span style="color:var(--success); font-weight:700;">🚚 ${escapeHtml(res.courierName)}: Est. ${escapeHtml(res.etd)} (${escapeHtml(res.weightKg)} kg from ${escapeHtml(res.pickupPincode)})</span>`
+          : `<span style="color:#9E2A2B; font-weight:700;">${escapeHtml(res.error)}</span>`;
       }
     });
   }
@@ -1699,7 +2031,7 @@ function renderCartPage() {
     const consentAccepted = document.getElementById('cust-consent').checked;
 
     if (!/^[6-9]\d{9}$/.test(rawPhone)) {
-      showToast('Please enter a valid 10-digit Indian mobile number.');
+      showToast('Please enter a valid 10-digit Indian WhatsApp number.');
       return;
     }
     if (!/^[1-9]\d{5}$/.test(pincode)) {
@@ -1711,18 +2043,19 @@ function renderCartPage() {
       return;
     }
 
-    if (STORE_CONFIG.whatsappPaymentEnabled && STORE_CONFIG.whatsappOtpEnabled && checkoutDraftState.paymentMethod === 'cod' && !window.BluewellBackend.isPhoneOtpVerified(rawPhone)) {
-      showToast('Please verify your mobile number with the 6-digit OTP before placing a Cash on Delivery order.');
+    if (STORE_CONFIG.whatsappPaymentEnabled && STORE_CONFIG.whatsappOtpEnabled && !window.BluewellBackend.isPhoneOtpVerified(rawPhone)) {
+      showToast('Please generate and manually enter the 6-digit OTP to verify your WhatsApp number before preparing your order.', 8000);
+      const otpInputEl = document.getElementById('whatsapp-otp-input');
+      if (otpInputEl) otpInputEl.focus();
       return;
     }
 
-    const otpSessionNow = window.BluewellBackend.getOtpSession();
-    const otpToken = (otpSessionNow && otpSessionNow.verified && otpSessionNow.phone === rawPhone) ? otpSessionNow.verificationToken : null;
-    let verificationRef = checkoutDraftState.paymentMethod === 'cod'
-      ? (otpToken || 'COD_CONFIRMED')
-      : (utrVal ? `UTR_${utrVal}` : 'GATEWAY_PREPAID');
+    const otpSess = window.BluewellBackend.getOtpSession ? window.BluewellBackend.getOtpSession() : null;
+    const verificationRef = utrVal
+      ? `UTR_${utrVal}`
+      : (otpSess && otpSess.verified && otpSess.verificationToken ? otpSess.verificationToken : 'CONFIRM_ON_WHATSAPP');
 
-    let orderPayload = window.BluewellBackend.buildOrderRequestPayload({
+    const orderPayload = window.BluewellBackend.buildOrderRequestPayload({
       customer: { name, email, phone: rawPhone, address, city, state, pincode, consentAccepted },
       cart,
       discountCode: appliedPromo ? appliedPromo.code : null,
@@ -1731,67 +2064,69 @@ function renderCartPage() {
       utrOrOtp: verificationRef
     });
 
-    // Online Third-Party Payment Gateway Checkout Flow
-    let gatewayResult = null;
-    if (checkoutDraftState.paymentMethod === 'online_gateway') {
-      if (!window.BluewellIntegrations) {
-        showToast('Payment gateway module not loaded.');
-        return;
-      }
-      try {
-        gatewayResult = await window.BluewellIntegrations.payment.processCheckout({
-          orderPayload,
-          customer: { name, email, phone: rawPhone }
-        });
-        if (gatewayResult.mode === 'redirect') return;
-        verificationRef = gatewayResult.gatewayPaymentId || verificationRef;
-        orderPayload = {
-          ...orderPayload,
-          verificationRef,
-          gatewayResult
-        };
-      } catch (err) {
-        showToast(err.message || 'Online payment was cancelled or failed.');
-        return;
-      }
+    if (!orderPayload.items.length || orderPayload.subtotal <= 0) {
+      showToast('Your bag contains no valid items. Please add a bottle and try again.');
+      renderCartPage();
+      return;
     }
 
-    // Prepare / Dispatch Shiprocket Delivery Order
-    const shiprocketDispatch = window.BluewellIntegrations
-      ? await window.BluewellIntegrations.shiprocket.dispatchOrder(orderPayload)
-      : null;
+    const whatsappMessage = window.BluewellBackend.buildWhatsAppOrderMessage(orderPayload);
+    const whatsappUrl = window.BluewellBackend.getWhatsAppOrderUrl(orderPayload);
 
-    // Save cart backup & local order log (including Shiprocket payload) BEFORE clearing cart
+    // Save cart backup & local order log BEFORE clearing cart
     window.BluewellBackend.saveOrderAndCartBackup({
       ...orderPayload,
-      shiprocketDispatch
+      whatsappMessage
     }, cart);
 
     localStorage.removeItem(CART_STORAGE_KEY);
+    appliedPromo = null;
     updateCartBadge();
 
-    const shiprocketInfoHTML = shiprocketDispatch
-      ? `<div style="background:var(--sand-bg); border:1px solid var(--border); padding:0.85rem; border-radius:10px; font-size:0.82rem; color:var(--espresso); margin-bottom:1.25rem; text-align:left;">
-           <strong>🚚 Shiprocket Logistics (${shiprocketDispatch.mode === 'live' ? 'Dispatched Live' : 'Prepared for Dispatch'}):</strong><br>
-           ${shiprocketDispatch.awbCode ? `AWB: <code>${shiprocketDispatch.awbCode}</code> • Courier: ${shiprocketDispatch.courierName}` : `Pickup PIN: ${STORE_CONFIG.shiprocketPickupPincode || '121002'} → Delivery PIN: ${pincode} • Weight: ${shiprocketDispatch.shiprocketPayload.weight} kg (${shiprocketDispatch.shiprocketPayload.payment_method})`}
-         </div>`
-      : '';
-
     const supportEmail = STORE_CONFIG.supportEmail || 'support@bluewellventures.in';
+    const hasConfiguredNumber = /^\d{10,15}$/.test(String(STORE_CONFIG.whatsappNumber || '').replace(/\D/g, ''));
+
     container.innerHTML = `
-      <div style="text-align: center; padding: 3.5rem 1.5rem; background: var(--sand-card); border-radius: var(--radius-md); border: 2px solid var(--accent); max-width: 640px; margin: 0 auto; box-shadow: var(--shadow-md);">
-        <div style="font-size: 3.2rem; margin-bottom: 1rem;">☕</div>
-        <h2 style="color: var(--espresso);">Order Confirmed!</h2>
-        <p style="margin: 0.65rem 0 0.35rem; font-size: 0.96rem;">Reference: <strong>#${orderPayload.idempotencyKey}</strong></p>
-        <p style="margin: 0 0 1.15rem; font-size: 0.85rem; color: var(--success); font-weight: 700;">
-          Security Checksum: <code>${orderPayload.orderSignature}</code> • Mode: ${orderPayload.paymentCode} (${orderPayload.verificationRef})
+      <div style="text-align: center; padding: clamp(2rem, 4vw, 3.25rem) 1.5rem; background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border-strong); max-width: 680px; margin: 0 auto; box-shadow: var(--shadow-md);">
+        <div style="font-size: 3.2rem; margin-bottom: 0.75rem;">💬</div>
+        <h2 style="font-family:var(--font-display); font-weight:400; font-size:2rem; color: var(--ink);">Your WhatsApp Order is Ready!</h2>
+        <p style="margin: 0.65rem 0 0.35rem; font-size: 0.96rem;">Order Ref: <strong>#${escapeHtml(orderPayload.idempotencyKey)}</strong></p>
+        <p style="margin: 0 0 1.25rem; font-size: 0.84rem; color: var(--success); font-weight: 700;">
+          Checksum: <code>${escapeHtml(orderPayload.orderSignature)}</code> • Total: ₹${Number(orderPayload.grandTotal).toLocaleString('en-IN')}
         </p>
-        ${gatewayResult && gatewayResult.mode === 'sandbox_prep' ? `<p style="font-size:0.8rem; color:var(--accent-hover); margin-bottom:1rem;">${gatewayResult.message}</p>` : ''}
-        ${shiprocketInfoHTML}
-        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:1.5rem;">
-          Tracking &amp; order updates will be sent to <strong>${email}</strong>. Need assistance? Write to <a href="mailto:${supportEmail}" style="color:var(--primary); font-weight:700; text-decoration:underline;">${supportEmail}</a>.
+
+        <div style="text-align:left; background:#E8F5E9; border:1.5px solid #2B9355; border-radius:14px; padding:0.9rem 1.05rem; margin-bottom:1.1rem; font-size:0.88rem; color:#134D2B; line-height:1.6;">
+          <strong>How to complete your order (2 quick steps):</strong>
+          <ol style="margin:0.35rem 0 0 1.2rem; padding:0;">
+            <li>Click <strong>Send Order on WhatsApp</strong> below — WhatsApp will open with your message pre-filled to <strong>${escapeHtml(STORE_CONFIG.whatsappDisplay || '+91 96257 15724')}</strong>.</li>
+            <li>Press <strong>Send</strong> inside WhatsApp to send this message to the owner. We will confirm fresh stock, payment details, and process your order directly in chat!</li>
+          </ol>
+        </div>
+
+        <div style="display:flex; justify-content:center; gap:0.7rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+          <a href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener" class="btn btn-whatsapp" style="min-height:50px; padding:0.75rem 1.5rem; font-size:0.98rem;">
+            ${hasConfiguredNumber ? 'Send Order on WhatsApp →' : 'Open WhatsApp & Pick Contact →'}
+          </a>
+          <button type="button" class="btn btn-outline" id="copy-wa-order-btn" style="min-height:50px;">
+            📋 Copy Order Message
+          </button>
+        </div>
+
+        ${!hasConfiguredNumber ? `
+          <p style="font-size:0.8rem; color:#856404; background:#FFF3CD; border:1px solid #FFEEBA; border-radius:10px; padding:0.6rem 0.85rem; margin-bottom:1rem;">
+            Store WhatsApp number isn't configured yet — copy the message below or tap the button above to choose the recipient in WhatsApp. You can also email it to <strong>${escapeHtml(supportEmail)}</strong>.
+          </p>
+        ` : ''}
+
+        <div style="text-align:left; font-size:0.78rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.35rem;">
+          Your Order Message Preview (Send this on WhatsApp to the owner):
+        </div>
+        <pre id="wa-order-preview" style="text-align:left; white-space:pre-wrap; word-break:break-word; background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:1rem; font-size:0.8rem; line-height:1.5; max-height:240px; overflow-y:auto; margin-bottom:1.25rem;">${escapeHtml(whatsappMessage)}</pre>
+
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:1.25rem;">
+          Need help? Email <a href="mailto:${escapeHtml(supportEmail)}" style="color:var(--accent); font-weight:700; text-decoration:underline;">${escapeHtml(supportEmail)}</a>.
         </p>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-top:0.85rem;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-top:0.5rem;">
           <button type="button" class="btn btn-outline" id="restore-submitted-bag-btn">
             ↩ Restore Bag &amp; Edit
           </button>
@@ -1801,6 +2136,20 @@ function renderCartPage() {
         </div>
       </div>
     `;
+
+    const copyOrderBtn = document.getElementById('copy-wa-order-btn');
+    if (copyOrderBtn) {
+      copyOrderBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard) {
+            await navigator.clipboard.writeText(whatsappMessage);
+          }
+          showToast('Order message copied! Paste it into WhatsApp.');
+        } catch (err) {
+          showToast('Select the message box to copy manually.');
+        }
+      });
+    }
 
     const restoreSubBtn = document.getElementById('restore-submitted-bag-btn');
     if (restoreSubBtn) {
@@ -2335,20 +2684,32 @@ function renderAdminPage() {
       if (existingId) {
         const idx = list.findIndex(item => item.id === Number(existingId));
         if (idx > -1) {
+          const existing = list[idx];
+          // Bug fix: preserve existing pack weights (e.g. tea 100g/150g/300g) & full description
+          const updatedVariants = Array.isArray(existing.variants) && existing.variants.length
+            ? existing.variants.map(v => {
+                const w = String(v.weight || '').toLowerCase();
+                if (w === '250g') return { ...v, price: p250 };
+                if (w === '500g') return { ...v, price: p500 };
+                if (w === '1kg') return { ...v, price: p1000 };
+                if (w === '2.5kg') return { ...v, price: p2500 };
+                return v;
+              })
+            : variants;
           list[idx] = {
-            ...list[idx],
+            ...existing,
             name,
             category,
             categoryLabel: category === 'coffee' ? 'Artisanal Coffee Powder' : 'Single Estate Whole-Leaf Tea',
             roastOrGrade,
             origin,
             tagline,
-            description: tagline,
+            description: existing.description || tagline,
             tastingNotes: tastingNotes.length ? tastingNotes : ['Rich Aroma', 'Balanced Cup'],
             image,
             imageIsPlaceholder: false,
-            grindOptions: category === 'coffee' ? COFFEE_GRIND_OPTIONS : [{ id: 'whole-leaf', label: 'Whole Leaf Grade', default: true }],
-            variants
+            grindOptions: category === 'coffee' ? COFFEE_GRIND_OPTIONS : (existing.grindOptions || [{ id: 'whole-leaf', label: 'Whole Leaf Grade', default: true }]),
+            variants: updatedVariants
           };
         }
         saveCatalogProducts(list);
@@ -2411,12 +2772,15 @@ function renderAdminPage() {
     // Bottleneck Fix #3: Download a complete, drop-in replacement `products.js` file
     document.getElementById('admin-export-js').addEventListener('click', () => {
       const exportContent = `/**\n * BLUEWELL VENTURES - MASTER CATALOG & DYNAMIC STORE CONFIGURATION\n * Auto-exported from Admin Portal\n */\n`
-        + `const CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v1';\n`
+        + `const LEGACY_CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v1';\n`
+        + `const CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v2';\n`
         + `const CONFIG_STORAGE_KEY = 'bluewell_store_config_v1';\n\n`
+        + `const BOTTLE_PACK_OPTIONS = ${JSON.stringify(typeof BOTTLE_PACK_OPTIONS !== 'undefined' ? BOTTLE_PACK_OPTIONS : [], null, 2)};\n\n`
         + `const COFFEE_GRIND_OPTIONS = ${JSON.stringify(COFFEE_GRIND_OPTIONS, null, 2)};\n\n`
         + `const DEFAULT_PRODUCTS = ${JSON.stringify(getCatalogProducts(), null, 2)};\n\n`
         + `const DEFAULT_STORE_CONFIG = ${JSON.stringify(getStoreConfig(), null, 2)};\n\n`
-        + `const PROMO_CODES = {};\n`
+        + `const MAX_PROMO_DISCOUNT = ${typeof MAX_PROMO_DISCOUNT !== 'undefined' ? Number(MAX_PROMO_DISCOUNT) : 1000};\n\n`
+        + `const PROMO_CODES = ${JSON.stringify(typeof PROMO_CODES !== 'undefined' ? PROMO_CODES : {}, null, 2)};\n\n`
         + `${getCatalogProducts.toString()}\n`
         + `${saveCatalogProducts.toString()}\n`
         + `${resetCatalogProducts.toString()}\n`
@@ -2467,9 +2831,11 @@ document.addEventListener('DOMContentLoaded', () => {
   renderStoryPlantShowcases();
   renderBlendExplorer();
   renderFeaturedProducts();
+  renderHomeSizesStrip();
   renderShopPage();
   renderProductDetailPage();
   renderCartPage();
   renderAdminPage();
   setupScrollReveals();
+  setupScrollSpyNav();
 });

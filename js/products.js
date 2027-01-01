@@ -8,7 +8,8 @@
  * 4. WhatsApp OTP Verification, Direct Merchant UPI (`Krishnaraj35353@ibl`) + QR (`assets/bluewell-upi-qr.svg`), & Admin COD Toggle (`codEnabled`).
  */
 
-const CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v1';
+const LEGACY_CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v1';
+const CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v2';
 const CONFIG_STORAGE_KEY = 'bluewell_store_config_v1';
 
 const COFFEE_GRIND_OPTIONS = [
@@ -19,117 +20,165 @@ const COFFEE_GRIND_OPTIONS = [
   { id: "whole-bean", label: "Whole Roasted Beans (Unmilled)" }
 ];
 
+const BOTTLE_PACK_OPTIONS = [
+  { id: "glass-bottle", label: "Transparent Glass Bottle (Airtight Seal)", default: true }
+];
+
 const DEFAULT_PRODUCTS = [
   {
     id: 1,
-    sku: "BWV-COF-001",
-    name: "Monsoon Malabar Dark Roast Coffee Powder",
+    sku: "BWV-PC-001",
+    name: "Pure Classic",
     category: "coffee",
-    categoryLabel: "Artisanal Coffee Powder",
-    roastOrGrade: "Dark Estate Roast • 100% Arabica",
-    origin: "Malabar Coast & Chikmagalur, Karnataka",
-    tagline: "Bold, low-acid dark roast ground fresh for rich South Indian filter & espresso cups.",
-    description: "Exposed to warm Arabian Sea monsoon winds and slow-roasted in small batches, this full-bodied coffee powder delivers velvety crema with deep notes of dark cocoa, smoky clove, and roasted hazelnut.",
-    tastingNotes: ["Dark Chocolate", "Smoky Spice", "Roasted Hazelnut"],
+    categoryLabel: "Freeze Dried Instant Coffee",
+    roastOrGrade: "Medium-Dark Roast • 100% Pure Arabica",
+    origin: "100% Pure Arabica Beans • India",
+    tagline: "Rich roasted aroma, clean bold body, and silky golden crema in every instant spoonful.",
+    description: "Pure Classic is 100% pure Arabica freeze-dried instant coffee sealed airtight in transparent glass to lock in bold aroma, smooth crema, and clean roasted depth.",
+    tastingNotes: ["Roasted Arabica", "Caramel Crema", "Bold Finish"],
     imageIsPlaceholder: false,
-    image: "images/product-1-malabar.svg",
-    grindOptions: COFFEE_GRIND_OPTIONS,
+    image: "images/labels/pure-classic.jpg",
+    labelImage: "images/labels/pure-classic.jpg",
+    bottlePhoto: "", // Drop real transparent bottle photo path here (e.g. "images/bottles/pure-classic.webp")
+    heroBg: "#f7cf97",
+    cardBg: "#fff3e2",
+    labelPrimary: "#754024",
+    labelAccent: "#d36e2c",
+    siteAccent: "#e06d22",
+    inkColor: "#2c1608",
+    darkHero: false,
+    granuleDark: "#2a160c",
+    granuleMid: "#522d19",
+    granuleLight: "#824c2b",
+    grindOptions: BOTTLE_PACK_OPTIONS,
     brewGuide: {
-      equipment: "Brass South Indian Filter / Moka Pot / French Press",
-      ratio: "15g coffee powder to 220ml water",
-      temp: "92°C – 94°C",
-      time: "4 minutes steep / decoction time"
+      equipment: "Hot Mug / Frother / Iced Glass",
+      ratio: "1 tsp (2g) per 150–180ml hot water or milk",
+      temp: "80°C – 90°C (or cold milk for iced)",
+      time: "Stir 5 seconds — dissolves instantly"
     },
     variants: [
-      { label: "250g Pouch", weight: "250g", price: 449, default: true },
-      { label: "500g Pouch", weight: "500g", price: 849 },
-      { label: "1 Kg Roaster Pack", weight: "1kg", price: 1599 },
-      { label: "2.5 Kg Cafe Bulk", weight: "2.5kg", price: 3799 }
+      { label: "50g Glass Bottle", weight: "50g", price: 249 },
+      { label: "100g Glass Bottle", weight: "100g", price: 449, default: true },
+      { label: "250g Glass Bottle", weight: "250g", price: 999 },
+      { label: "500g Glass Bottle", weight: "500g", price: 1849 }
     ]
   },
   {
     id: 2,
-    sku: "BWV-TEA-002",
-    name: "Darjeeling First Flush Royal Black Tea",
-    category: "tea",
-    categoryLabel: "Single Estate Whole-Leaf Tea",
-    roastOrGrade: "FTGFOP1 First Flush • Spring Harvest",
-    origin: "High-Elevation Gardens, Darjeeling",
-    tagline: "Crisp Himalayan spring leaves with signature muscatel and orchard blossom aromatics.",
-    description: "Plucked during the mist-cooled spring harvest in Darjeeling, this whole-leaf black tea brews into a luminous champagne-gold liquor layered with muscatel grape, wildflower honey, and summer peach.",
-    tastingNotes: ["Muscatel Grape", "Spring Blossom", "Summer Peach"],
+    sku: "BWV-NH-002",
+    name: "Nutty Hazelnut",
+    category: "coffee",
+    categoryLabel: "Flavoured Freeze Dried Coffee",
+    roastOrGrade: "Smooth Aromatic Roast • 100% Pure Arabica",
+    origin: "100% Pure Arabica Beans • India",
+    tagline: "Toasted praline hazelnut aroma folded into smooth, full-bodied Arabica coffee crystals.",
+    description: "Warm toasted hazelnut meets bold freeze-dried 100% Arabica crystals inside a reusable transparent glass bottle. Smooth, nutty, and rich whether poured hot or shaken iced.",
+    tastingNotes: ["Toasted Hazelnut", "Warm Praline", "Velvety Sip"],
     imageIsPlaceholder: false,
-    image: "images/product-2-darjeeling.svg",
-    grindOptions: [
-      { id: "whole-leaf", label: "Whole Leaf (FTGFOP1 Grade)", default: true }
-    ],
+    image: "images/labels/nutty-hazelnut.jpg",
+    labelImage: "images/labels/nutty-hazelnut.jpg",
+    bottlePhoto: "", // Drop real transparent bottle photo path here
+    heroBg: "#dfc0d4",
+    cardBg: "#f8edf4",
+    labelPrimary: "#3d2539",
+    labelAccent: "#a57091",
+    siteAccent: "#a95f8e",
+    inkColor: "#241321",
+    darkHero: false,
+    granuleDark: "#24151e",
+    granuleMid: "#482838",
+    granuleLight: "#6d4057",
+    grindOptions: BOTTLE_PACK_OPTIONS,
     brewGuide: {
-      equipment: "Porcelain Teapot / Glass Infuser",
-      ratio: "2.5g whole leaf to 200ml spring water",
-      temp: "85°C (never boiling water)",
-      time: "3 to 4 minutes"
+      equipment: "Hot Mug / Frother / Cold Shaker",
+      ratio: "1 tsp (2g) per 150–180ml milk or water",
+      temp: "80°C – 90°C (or chilled milk)",
+      time: "Stir 5 seconds — smooth crema"
     },
     variants: [
-      { label: "100g Tin Caddy", weight: "100g", price: 499, default: true },
-      { label: "250g Pouch", weight: "250g", price: 1099 },
-      { label: "500g Pouch", weight: "500g", price: 1999 },
-      { label: "1 Kg Estate Caddy", weight: "1kg", price: 3699 }
+      { label: "50g Glass Bottle", weight: "50g", price: 269 },
+      { label: "100g Glass Bottle", weight: "100g", price: 479, default: true },
+      { label: "250g Glass Bottle", weight: "250g", price: 1049 },
+      { label: "500g Glass Bottle", weight: "500g", price: 1949 }
     ]
   },
   {
     id: 3,
-    sku: "BWV-COF-003",
-    name: "Chikmagalur Estate Medium Roast Coffee Powder",
+    sku: "BWV-FV-003",
+    name: "French Vanilla",
     category: "coffee",
-    categoryLabel: "Artisanal Coffee Powder",
-    roastOrGrade: "Medium Omni-Roast • Shade-Grown Arabica",
-    origin: "Baba Budangiri Hills, Chikmagalur",
-    tagline: "Silky salted-caramel sweetness balanced by bright orchard citrus and toasted almond.",
-    description: "Grown under native silver-oak shade in the birthplace of Indian coffee and precision-ground to order, this medium roast coffee powder shines in pour-overs, drip makers, and morning filter brews.",
-    tastingNotes: ["Salted Caramel", "Citrus Zest", "Toasted Almond"],
+    categoryLabel: "Flavoured Freeze Dried Coffee",
+    roastOrGrade: "Balanced Medium Roast • 100% Pure Arabica",
+    origin: "100% Pure Arabica Beans • India",
+    tagline: "Creamy custard-vanilla perfume meeting crisp, bright freeze-dried Arabica — sublime hot or iced.",
+    description: "Balanced medium-roast 100% Arabica crystals infused with silky French vanilla notes, sealed in clear glass so every scoop bursts with café-grade aroma.",
+    tastingNotes: ["Vanilla Bean", "Silky Cream", "Sweet Aroma"],
     imageIsPlaceholder: false,
-    image: "images/product-3-chikmagalur.svg",
-    grindOptions: COFFEE_GRIND_OPTIONS,
+    image: "images/labels/french-vanilla.jpg",
+    labelImage: "images/labels/french-vanilla.jpg",
+    bottlePhoto: "", // Drop real transparent bottle photo path here
+    heroBg: "#c4dee8",
+    cardBg: "#ebf4f8",
+    labelPrimary: "#29445a",
+    labelAccent: "#91aeb9",
+    siteAccent: "#3a7396",
+    inkColor: "#142634",
+    darkHero: false,
+    granuleDark: "#251a13",
+    granuleMid: "#4c3526",
+    granuleLight: "#6f4e37",
+    grindOptions: BOTTLE_PACK_OPTIONS,
     brewGuide: {
-      equipment: "Pour-Over (V60) / Aeropress / South Indian Filter",
-      ratio: "1:15 ratio (16g coffee powder to 240ml water)",
-      temp: "90°C – 92°C",
-      time: "2 minutes 45 seconds"
+      equipment: "Hot Mug / Iced Latte Glass",
+      ratio: "1 tsp (2g) per 150–180ml milk or water",
+      temp: "80°C – 88°C (or over ice)",
+      time: "Stir 5 seconds — velvety finish"
     },
     variants: [
-      { label: "250g Pouch", weight: "250g", price: 429, default: true },
-      { label: "500g Pouch", weight: "500g", price: 799 },
-      { label: "1 Kg Roaster Pack", weight: "1kg", price: 1499 },
-      { label: "2.5 Kg Cafe Bulk", weight: "2.5kg", price: 3499 }
+      { label: "50g Glass Bottle", weight: "50g", price: 269 },
+      { label: "100g Glass Bottle", weight: "100g", price: 479, default: true },
+      { label: "250g Glass Bottle", weight: "250g", price: 1049 },
+      { label: "500g Glass Bottle", weight: "500g", price: 1949 }
     ]
   },
   {
     id: 4,
-    sku: "BWV-TEA-004",
-    name: "Kashmiri Saffron Kahwa Green Tea",
-    category: "tea",
-    categoryLabel: "Specialty Botanical Tea",
-    roastOrGrade: "Pampore Mongra Saffron • Whole Spice Blend",
-    origin: "Kashmir Valley & Kangra Gardens",
-    tagline: "Fragrant Himalayan green tea infused with pure saffron strands and crushed green cardamom.",
-    description: "An heirloom warming infusion blending tender Himalayan green tea leaves with crimson Pampore saffron stigmas, Malabar green cardamom pods, and sweet Ceylon cinnamon bark.",
-    tastingNotes: ["Pure Saffron", "Green Cardamom", "Sweet Cinnamon Bark"],
+    sku: "BWV-RC-004",
+    name: "Rich Chocolate",
+    category: "coffee",
+    categoryLabel: "Flavoured Freeze Dried Coffee",
+    roastOrGrade: "Indulgent Dark Roast • 100% Pure Arabica",
+    origin: "100% Pure Arabica Beans • India",
+    tagline: "Deep roasted cocoa luxury blended with rich Arabica beans for an effortless café-style mocha.",
+    description: "Deep dark cocoa character layered over robust freeze-dried 100% Arabica instant coffee. Crafted for rich hot mochas and frosty café-style cold coffees.",
+    tastingNotes: ["Dark Cocoa", "Mocha Depth", "Lingering Finish"],
     imageIsPlaceholder: false,
-    image: "images/product-4-kahwa.svg",
-    grindOptions: [
-      { id: "whole-spice-leaf", label: "Whole Leaf & Crushed Spice Blend", default: true }
-    ],
+    image: "images/labels/rich-chocolate.jpg",
+    labelImage: "images/labels/rich-chocolate.jpg",
+    bottlePhoto: "", // Drop real transparent bottle photo path here
+    heroBg: "#7b4833",
+    cardBg: "#f2e5dc",
+    labelPrimary: "#633320",
+    labelAccent: "#b47642",
+    siteAccent: "#c97b38",
+    inkColor: "#fff6ea",
+    darkHero: true,
+    granuleDark: "#1f0e07",
+    granuleMid: "#452112",
+    granuleLight: "#6e3820",
+    grindOptions: BOTTLE_PACK_OPTIONS,
     brewGuide: {
-      equipment: "Traditional Brass Samovar or Saucepan",
-      ratio: "2g blend to 180ml water",
-      temp: "80°C – 85°C",
-      time: "2 to 3 minutes gentle steep (garnish with sliced almonds)"
+      equipment: "Hot Mug / Frother / Cold Mocha Glass",
+      ratio: "1 tsp (2g) per 150–180ml milk or water",
+      temp: "82°C – 92°C (or chilled milk)",
+      time: "Stir 5 seconds — instant café mocha"
     },
     variants: [
-      { label: "150g Glass Jar", weight: "150g", price: 549, default: true },
-      { label: "300g Pouch", weight: "300g", price: 999 },
-      { label: "500g Pouch", weight: "500g", price: 1599 },
-      { label: "1 Kg Estate Caddy", weight: "1kg", price: 2899 }
+      { label: "50g Glass Bottle", weight: "50g", price: 269 },
+      { label: "100g Glass Bottle", weight: "100g", price: 479, default: true },
+      { label: "250g Glass Bottle", weight: "250g", price: 1049 },
+      { label: "500g Glass Bottle", weight: "500g", price: 1949 }
     ]
   }
 ];
@@ -137,50 +186,62 @@ const DEFAULT_PRODUCTS = [
 const DEFAULT_STORE_CONFIG = {
   name: "Bluewell Ventures",
   legalBusinessName: "Bluewell Ventures",
-  whatsappNumber: "",
-  whatsappDisplay: "",
+  whatsappNumber: "919625715724",
+  whatsappDisplay: "+91 96257 15724",
   supportEmail: "support@bluewellventures.in",
   customDomain: "bluewellventures.in",
   upiId: "Krishnaraj35353@ibl",
   upiQrImage: "assets/bluewell-upi-qr.svg",
   freeShippingThreshold: 999,
   flatShippingFee: 70,
-  // Payment & Verification Toggles (Controllable via Admin Portal)
-  codEnabled: true,
-  whatsappOtpEnabled: false,
-  whatsappPaymentEnabled: false,
-  onlineGatewayEnabled: true,
-  gatewayProvider: "razorpay", // "razorpay" | "cashfree" | "phonepe"
-  gatewayMode: "sandbox",      // "sandbox" | "live"
+  // Payment & Verification Toggles (WhatsApp ordering active; online payment gateway turned OFF)
+  codEnabled: false,
+  whatsappOtpEnabled: true,
+  whatsappPaymentEnabled: true,
+  onlineGatewayEnabled: false,
+  gatewayProvider: "razorpay", // Disabled — using WhatsApp order method
+  gatewayMode: "disabled",     // "disabled" | "sandbox" | "live"
   gatewayPublicKey: "",        // Publishable Key ID only (never put secret keys in frontend)
   gatewayCreateOrderEndpoint: "",
   gatewayVerifyEndpoint: "",
   // Shiprocket Delivery Integration Config
-  shiprocketEnabled: true,
+  shiprocketEnabled: false,
   shiprocketPickupPincode: "121002",
   shiprocketPickupLocation: "Primary",
   shiprocketServiceabilityEndpoint: "",
   shiprocketCreateOrderEndpoint: "",
   shiprocketTrackEndpoint: "",
-  // Connected Apper Backend Info
-  apperProjectId: "8efbc7f7c39d4691a9049722765864f1",
-  apperDataStoreId: "5797",
-  apperConsoleUrl: "https://preview--pico-bluewell-ventures.apper.so"
+  // Optional future backend placeholders (left empty for static WhatsApp-only launch)
+  apperProjectId: "",
+  apperDataStoreId: "",
+  apperConsoleUrl: ""
 };
 
+// Hard manual ceiling for any single promo code discount (₹1,000 max per order)
+const MAX_PROMO_DISCOUNT = 1000;
+
 const PROMO_CODES = {
-  WELCOME10: {type: 'percent',value: 10, desc: '10% off on first brew'},
+  WELCOME10: {type: 'percent',value: 10, desc: '10% off on first brew (max ₹1,000)'},
   BREWFREE: {type: 'flat', value: 100, desc: '₹100 off on orders above ₹500'}
 };
 
 function getCatalogProducts() {
   try {
+    // Auto-clear legacy v1 catalog cache containing old flavors (Malabar/Darjeeling/Chikmagalur/Kahwa)
+    if (localStorage.getItem(LEGACY_CATALOG_STORAGE_KEY) !== null) {
+      localStorage.removeItem(LEGACY_CATALOG_STORAGE_KEY);
+    }
     const raw = localStorage.getItem(CATALOG_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0 && parsed.every(p => p && typeof p === 'object' && Array.isArray(p.variants) && p.variants.length > 0 && p.variants.every(v => v && typeof v.weight === 'string' && Number.isFinite(Number(v.price)) && Number(v.price) > 0))) {
+        return parsed;
+      }
+      // Malformed or tampered v2 cache: drop it and fall back cleanly
+      localStorage.removeItem(CATALOG_STORAGE_KEY);
     }
   } catch (e) {
+    try { localStorage.removeItem(CATALOG_STORAGE_KEY); } catch (_) {}
     console.error("Catalog load error", e);
   }
   return DEFAULT_PRODUCTS.map(p => JSON.parse(JSON.stringify(p)));
@@ -206,7 +267,12 @@ function getStoreConfig() {
         const cleanEmail = (!parsed.supportEmail || parsed.supportEmail === 'ginsane956@gmail.com')
           ? DEFAULT_STORE_CONFIG.supportEmail
           : parsed.supportEmail;
-        const cleanWa = parsed.whatsappNumber === '918130350101' ? '' : (parsed.whatsappNumber || '');
+        const cleanWa = (!parsed.whatsappNumber || parsed.whatsappNumber === '918130350101')
+          ? DEFAULT_STORE_CONFIG.whatsappNumber
+          : parsed.whatsappNumber;
+        const cleanWaDisplay = (cleanWa === DEFAULT_STORE_CONFIG.whatsappNumber)
+          ? DEFAULT_STORE_CONFIG.whatsappDisplay
+          : (parsed.whatsappDisplay || '');
         const cleanDomain = (!parsed.customDomain || parsed.customDomain === 'bluewellventure.in')
           ? DEFAULT_STORE_CONFIG.customDomain
           : parsed.customDomain;
@@ -216,7 +282,13 @@ function getStoreConfig() {
           supportEmail: cleanEmail,
           customDomain: cleanDomain,
           whatsappNumber: cleanWa,
-          whatsappDisplay: cleanWa ? (parsed.whatsappDisplay || '') : '',
+          whatsappDisplay: cleanWaDisplay,
+          // Enforce WhatsApp ordering mode & OTP; keep payment gateway integration turned OFF
+          onlineGatewayEnabled: false,
+          codEnabled: false,
+          whatsappPaymentEnabled: true,
+          whatsappOtpEnabled: true,
+          shiprocketEnabled: false,
           upiId: parsed.upiId || DEFAULT_STORE_CONFIG.upiId,
           upiQrImage: parsed.upiQrImage || DEFAULT_STORE_CONFIG.upiQrImage
         };
