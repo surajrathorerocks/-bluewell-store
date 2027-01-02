@@ -163,7 +163,28 @@
 
       // Generic redirect-based gateway (e.g., Cashfree / PhonePe hosted payment link)
       if (gatewayOrder.paymentSessionUrl || gatewayOrder.redirectUrl) {
-        window.location.href = gatewayOrder.paymentSessionUrl || gatewayOrder.redirectUrl;
+        const rawRedirect = String(gatewayOrder.paymentSessionUrl || gatewayOrder.redirectUrl || '').trim();
+        const allowedHosts = new Set([
+          'api.razorpay.com',
+          'checkout.razorpay.com',
+          'payments.cashfree.com',
+          'api.cashfree.com',
+          'mercury-t2.phonepe.com',
+          'api.phonepe.com',
+          'www.phonepe.com'
+        ]);
+        let parsedUrl;
+        try {
+          parsedUrl = new URL(rawRedirect, window.location.origin);
+        } catch (e) {
+          throw new Error('Blocked invalid payment redirect URL.');
+        }
+        const isSameOrigin = parsedUrl.origin === window.location.origin;
+        const isTrustedGateway = parsedUrl.protocol === 'https:' && allowedHosts.has(parsedUrl.hostname.toLowerCase());
+        if (!isSameOrigin && !isTrustedGateway) {
+          throw new Error(`Blocked untrusted payment redirect host: ${parsedUrl.hostname}`);
+        }
+        window.location.href = parsedUrl.toString();
         return {
           ok: true,
           mode: 'redirect',
@@ -236,7 +257,7 @@
             };
           }
         } catch (err) {
-          console.warn('Live Shiprocket serviceability fallback to prep estimator:', err);
+          // Live endpoint unavailable; fall back silently to prep estimator
         }
       }
 

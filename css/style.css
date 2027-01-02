@@ -88,7 +88,7 @@ body {
   color: var(--text-main);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 img, video, svg {
@@ -3058,4 +3058,417 @@ h3 { font-size: var(--t-h3); line-height: 1.22; }
   .brewer-notes-grid > .brewer-note-card,
   .bw-col-7, .bw-col-6, .bw-col-5, .bw-col-4, .bw-col-3 { grid-column: span 12; }
   .product-grid > .product-card { grid-column: span 12; }
+}
+
+
+/* ==========================================================================
+   APPLE LIQUID GLASS NAVBAR, CENTERED BLENDED LOGO, EDGE-TO-EDGE MOBILE,
+   & OUT-OF-STOCK SIZE BADGES
+   ========================================================================== */
+.header-main,
+.nav-wrapper {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.44) 100%) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    0 12px 34px rgba(24, 18, 12, 0.10),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.34) !important;
+}
+
+.brand-logo {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.brand-logo img {
+  height: 44px;
+  width: auto;
+  display: block;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  mix-blend-mode: normal !important;
+  filter: none !important;
+  object-fit: contain;
+}
+.nav-links-split {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.nav-logo-slot {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.95rem;
+}
+.brand-logo-center img {
+  height: 46px;
+}
+.mobile-only-logo {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  html, body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  .site-header {
+    padding: 0 !important;
+    width: 100% !important;
+  }
+  .site-header .container {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .header-main,
+  .nav-wrapper {
+    display: grid !important;
+    grid-template-columns: 1fr auto 1fr !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    border-radius: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-top: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.65) !important;
+    padding: 0.55rem 0.9rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .header-left {
+    justify-self: start;
+    display: flex;
+    align-items: center;
+  }
+  .header-center {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-actions {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  /* Hide desktop links & center nav-logo-slot so phone navbar NEVER overflows! */
+  .nav-links,
+  .nav-links-split,
+  .nav-logo-slot,
+  .nav-cta-pill {
+    display: none !important;
+  }
+  .mobile-menu-toggle {
+    display: inline-flex !important;
+  }
+  /* Show pure black transparent logo DEAD CENTER on phone! */
+  .mobile-only-logo {
+    display: inline-flex !important;
+  }
+  .mobile-only-logo img {
+    height: 40px;
+    width: auto;
+  }
+  .hero {
+    margin-top: -64px;
+    padding-top: 82px;
+  }
+}
+
+/* Out-of-stock states (50g / 250g / 500g) */
+.bw-size-chip.out-of-stock,
+.variant-pill.out-of-stock {
+  opacity: 0.52;
+  text-decoration: line-through;
+  position: relative;
+}
+.bw-stock-pill {
+  display: inline-block;
+  margin-top: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+}
+.bw-stock-pill.in {
+  background: rgba(27, 127, 68, 0.22);
+  color: #8df0b4;
+  border: 1px solid rgba(141, 240, 180, 0.35);
+}
+.bw-stock-pill.out {
+  background: rgba(201, 59, 59, 0.22);
+  color: #ffb3b3;
+  border: 1px solid rgba(255, 179, 179, 0.35);
+}
+.bw-size-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.24s ease, border-color 0.24s ease;
+}
+.bw-size-card:hover {
+  transform: translateY(-4px);
+  border-color: #f7cf97;
+}
+.bw-size-card.oos .bw-size-box {
+  opacity: 0.55;
+  filter: grayscale(0.28);
+}
+.bw-size-card p {
+  white-space: nowrap;
+}
+
+
+/* ==========================================================================
+   UNIVERSAL CENTERED LOGO NAVBAR (EVERY PAGE), APPLE LIQUID GLASS UI
+   (NAVBAR + DRAWERS + MODAL), VIBRANT HOVER & SWITCH MICRO-INTERACTIONS
+   ========================================================================== */
+.header-main,
+.nav-wrapper {
+  display: grid !important;
+  grid-template-columns: 1fr auto 1fr !important;
+  align-items: center !important;
+  gap: 0.75rem !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.36) 100%) !important;
+  backdrop-filter: blur(26px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(200%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  box-shadow:
+    0 14px 36px rgba(24, 18, 12, 0.11),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+.header-left { justify-self: start; display: flex; align-items: center; gap: 0.4rem; }
+.header-center { justify-self: center; display: flex; align-items: center; justify-content: center; }
+.nav-actions { justify-self: end; display: flex; align-items: center; gap: 0.5rem; }
+
+/* Apple Liquid Glass UI extended to mobile drawer, bag drawer, and search modal */
+.mobile-nav,
+.bag-drawer,
+.search-modal {
+  background: linear-gradient(180deg, rgba(255, 253, 250, 0.82) 0%, rgba(255, 248, 240, 0.72) 100%) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  box-shadow: 0 24px 60px rgba(20, 14, 10, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.92) !important;
+}
+.mobile-overlay,
+.bag-overlay,
+.search-overlay {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Vibrant non-black hover & smooth pill switching micro-interactions */
+.nav-links a,
+.mobile-nav-links a {
+  position: relative;
+  border-radius: 999px;
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.22s ease,
+    box-shadow 0.28s ease !important;
+}
+.nav-links a:hover,
+.mobile-nav-links a:hover {
+  background: color-mix(in srgb, var(--site-accent, #e06d22) 18%, rgba(255, 255, 255, 0.75)) !important;
+  color: var(--site-accent, #e06d22) !important;
+  transform: translateY(-2px) scale(1.04) !important;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--site-accent, #e06d22) 22%, transparent);
+}
+.nav-links a:active,
+.mobile-nav-links a:active {
+  transform: scale(0.94) !important;
+}
+.nav-links a.active,
+.mobile-nav-links a.active {
+  background: var(--site-accent, #e06d22) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--site-accent, #e06d22) 34%, transparent) !important;
+  animation: navPillPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes navPillPop {
+  0% { transform: scale(0.88); opacity: 0.7; }
+  65% { transform: scale(1.06); }
+  100% { transform: scale(1); opacity: 1; }
+}
+/* Icon button micro-interaction hover (vibrant accent tint, never generic black!) */
+.icon-action-btn,
+.cart-icon-btn,
+.mobile-menu-toggle,
+.close-menu-btn {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.24s ease, border-color 0.24s ease, color 0.24s ease !important;
+}
+.icon-action-btn:hover,
+.cart-icon-btn:hover,
+.mobile-menu-toggle:hover,
+.close-menu-btn:hover {
+  background: color-mix(in srgb, var(--site-accent, #e06d22) 18%, #ffffff) !important;
+  border-color: var(--site-accent, #e06d22) !important;
+  color: var(--site-accent, #e06d22) !important;
+  transform: translateY(-2px) scale(1.07);
+}
+.icon-action-btn:active,
+.cart-icon-btn:active,
+.mobile-menu-toggle:active {
+  transform: scale(0.92);
+}
+.nav-cta-pill {
+  background: var(--site-accent, #e06d22) !important;
+  border-color: var(--site-accent, #e06d22) !important;
+  color: #ffffff !important;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.22s ease, box-shadow 0.22s ease !important;
+}
+.nav-cta-pill:hover {
+  filter: brightness(1.08);
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--site-accent, #e06d22) 34%, transparent);
+}
+
+/* Keep index.html split-nav centered cleanly without collapsing side columns */
+.header-main:has(.nav-links-split) {
+  grid-template-columns: auto 1fr auto !important;
+}
+.nav-links-side {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+@media (max-width: 900px) {
+  .header-main:has(.nav-links-split) {
+    grid-template-columns: 1fr auto 1fr !important;
+  }
+  .nav-links-side,
+  .nav-links-split,
+  .nav-logo-slot,
+  .nav-cta-pill {
+    display: none !important;
+  }
+  .mobile-nav {
+    border-radius: 0 24px 24px 0 !important;
+  }
+}
+
+
+/* ==========================================================================
+   STICKY/FIXED MOBILE NAVBAR, PURE TRANSPARENT LOGO (NEVER TINTED),
+   & APPLE LIQUID GLASS UI ON CHECKOUT / CART PAGE
+   ========================================================================== */
+
+/* Prevent .nav-links a:hover / .active from EVER tinting or boxing the center logo! */
+.nav-links a.brand-logo,
+.nav-links a.brand-logo:hover,
+.nav-links a.brand-logo:active,
+.nav-links a.brand-logo.active,
+.nav-logo-slot a,
+.nav-logo-slot a:hover,
+.nav-logo-slot a:active,
+.nav-logo-slot a.active {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  color: inherit !important;
+  padding: 0 !important;
+  animation: none !important;
+}
+.nav-links a.brand-logo:hover {
+  transform: scale(1.04) !important;
+}
+.brand-logo,
+.brand-logo img {
+  background: transparent !important;
+  mix-blend-mode: normal !important;
+  filter: none !important;
+}
+
+/* Always keep navbar pinned at top of viewport on desktop & mobile! */
+html, body {
+  overflow-x: clip !important;
+}
+@media (max-width: 900px) {
+  .site-header {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    padding: 0 !important;
+    z-index: 950 !important;
+  }
+  body {
+    padding-top: 62px !important;
+  }
+  .announcement-bar {
+    position: relative;
+    z-index: 1;
+  }
+  .hero {
+    margin-top: 0 !important;
+    padding-top: 24px !important;
+  }
+  /* Offset anchor scroll so sections never tuck underneath the fixed mobile navbar */
+  section[id] {
+    scroll-margin-top: 74px;
+  }
+}
+
+/* Apple Liquid Glass UI across the entire Cart & Checkout page */
+body:has(#cart-page-container) {
+  background:
+    radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--site-accent, #e06d22) 18%, #fff8ee) 0%, transparent 45%),
+    radial-gradient(circle at 88% 72%, rgba(185, 215, 232, 0.34) 0%, transparent 48%),
+    linear-gradient(180deg, #fffaf3 0%, #f5efe6 100%) !important;
+  background-attachment: fixed;
+}
+.cart-items-wrapper,
+.cart-summary,
+.checkout-form,
+#cart-page-container > div:not(.cart-layout) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 252, 248, 0.48) 100%) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.86) !important;
+  box-shadow:
+    0 16px 40px rgba(24, 18, 12, 0.09),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.32) !important;
+}
+.cart-item,
+.payment-tile,
+.whatsapp-notice-banner,
+.otp-onscreen-box {
+  background: rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(16px) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(175%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.84) !important;
+  box-shadow: 0 8px 22px rgba(24, 18, 12, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+.payment-tile.active {
+  background: color-mix(in srgb, var(--site-accent, #e06d22) 12%, rgba(255, 255, 255, 0.78)) !important;
+  border-color: var(--site-accent, #e06d22) !important;
+}
+.otp-onscreen-box {
+  background: rgba(255, 246, 224, 0.72) !important;
+  border-color: rgba(227, 192, 123, 0.78) !important;
+}
+.whatsapp-notice-banner {
+  background: rgba(232, 248, 238, 0.72) !important;
+  border-color: rgba(43, 147, 85, 0.38) !important;
 }

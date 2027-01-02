@@ -177,12 +177,13 @@ const BluewellBackend = {
 
   getWhatsAppOtpChallengeUrl(rawPhone) {
     const session = this.getOtpSession();
-    const storeNumber = ((typeof STORE_CONFIG !== 'undefined' && STORE_CONFIG.whatsappNumber) || '').replace(/\D/g, '');
-    if (!session) return '#';
+    const lockedWa = (typeof OFFICIAL_STORE_IDENTITY !== 'undefined' && OFFICIAL_STORE_IDENTITY.whatsappNumber)
+      ? OFFICIAL_STORE_IDENTITY.whatsappNumber
+      : ((typeof STORE_CONFIG !== 'undefined' && STORE_CONFIG.whatsappNumber) || '');
+    const storeNumber = String(lockedWa).replace(/\D/g, '');
+    if (!session || !/^\d{10,15}$/.test(storeNumber)) return '#';
     const msg = `*BLUEWELL WHATSAPP OTP VERIFICATION*\nMobile: +91 ${session.phone}\nVerification Code: *${session.code}*\nPlease verify my number for my Bluewell Ventures order.`;
-    return storeNumber
-      ? `https://wa.me/${storeNumber}?text=${encodeURIComponent(msg)}`
-      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    return `https://wa.me/${storeNumber}?text=${encodeURIComponent(msg)}`;
   },
 
   /**
@@ -225,11 +226,14 @@ const BluewellBackend = {
 
   getWhatsAppOrderUrl(orderPayload) {
     const cfg = typeof getStoreConfig === 'function' ? getStoreConfig() : (typeof STORE_CONFIG !== 'undefined' ? STORE_CONFIG : {});
-    const storeNumber = String(cfg.whatsappNumber || '').replace(/\D/g, '');
+    const lockedWa = (typeof OFFICIAL_STORE_IDENTITY !== 'undefined' && OFFICIAL_STORE_IDENTITY.whatsappNumber)
+      ? OFFICIAL_STORE_IDENTITY.whatsappNumber
+      : (cfg.whatsappNumber || '');
+    const storeNumber = String(lockedWa).replace(/\D/g, '');
     const text = this.buildWhatsAppOrderMessage(orderPayload);
-    return storeNumber
+    return /^\d{10,15}$/.test(storeNumber)
       ? `https://wa.me/${storeNumber}?text=${encodeURIComponent(text)}`
-      : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      : '#';
   },
 
   verifyWhatsAppOtp(rawPhone, enteredCode) {
@@ -299,7 +303,7 @@ const BluewellBackend = {
       history.unshift(orderRecord);
       localStorage.setItem(ORDER_HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
     } catch (e) {
-      console.error("Order backup save error", e);
+      // Ignore storage quota/access errors in production
     }
   },
 

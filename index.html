@@ -18,7 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=20270102">
+  <link rel="stylesheet" href="css/style.css?v=20270106">
 </head>
 <body data-store-theme="fizz-roastery">
 
@@ -34,15 +34,20 @@
       <div class="header-main">
         <div class="header-left">
           <button type="button" class="mobile-menu-toggle" aria-label="Open Navigation Menu" aria-expanded="false">☰</button>
-          <a href="index.html" class="brand-logo" aria-label="Bluewell Ventures home">
-            <img src="assets/bluewell-logo.png?v=20270102" alt="Bluewell Ventures logo">
-          </a>
         </div>
         <div class="header-center">
-          <ul class="nav-links">
+          <a href="index.html" class="brand-logo mobile-only-logo" aria-label="Bluewell Ventures home">
+            <img src="assets/bluewell-logo.png?v=20270106" alt="Bluewell Ventures logo">
+          </a>
+          <ul class="nav-links nav-links-split">
             <li><a href="index.html" class="active">Home</a></li>
             <li><a href="#lineup">Lineup</a></li>
             <li><a href="#craft">Ingredients</a></li>
+            <li class="nav-logo-slot">
+              <a href="index.html" class="brand-logo brand-logo-center" aria-label="Bluewell Ventures home">
+                <img src="assets/bluewell-logo.png?v=20270106" alt="Bluewell Ventures logo">
+              </a>
+            </li>
             <li><a href="#our-story">Story</a></li>
             <li><a href="#faq">FAQ</a></li>
             <li><a href="contact.html">Contact</a></li>
@@ -64,15 +69,19 @@
   <div class="mobile-overlay"></div>
   <aside class="mobile-nav" aria-label="Mobile Navigation">
     <div class="mobile-nav-header">
-      <span class="brand-logo">Bluewell<span>™</span></span>
-      <button type="button" class="close-menu-btn" aria-label="Close Navigation Menu">✕</button>
+      <a href="index.html" class="brand-logo" aria-label="Bluewell Ventures home">
+        <img src="assets/bluewell-logo.png?v=20270106" alt="Bluewell Ventures logo" style="height:36px;">
+      </a>
+      <button type="button" class="close-menu-btn" aria-label="Close menu">×</button>
     </div>
     <ul class="mobile-nav-links">
       <li><a href="index.html" class="active">Home</a></li>
-      <li><a href="shop.html">Shop All Blends</a></li>
-      <li><a href="shop.html?cat=coffee">Coffee Powders</a></li>
-      <li><a href="shop.html">4 Launch Flavors</a></li>
-      <li><a href="about.html">Our Story</a></li>
+      <li><a href="#lineup">Lineup</a></li>
+      <li><a href="#craft">Ingredients</a></li>
+      <li><a href="#our-story">Story</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="shop.html">All 4 Flavors</a></li>
+      <li><a href="about.html">About Us</a></li>
       <li><a href="cart.html">Tasting Bag</a></li>
       <li><a href="contact.html">Contact</a></li>
     </ul>
@@ -359,7 +368,7 @@
         <div class="footer-col">
           <h4>House &amp; Policies</h4>
           <ul>
-            <li><a href="about.html">Our Story</a></li>
+            <li><a href="about.html">About Us</a></li>
             <li><a href="contact.html">Contact &amp; Wholesale</a></li>
             <li><a href="terms-and-conditions.html">Terms &amp; Conditions</a></li>
             <li><a href="cancellation-policy.html">Cancellation Policy</a></li>
@@ -383,9 +392,9 @@
   </footer>
 
   <!-- Scripts -->
-  <script src="js/products.js?v=20270102"></script>
-  <script src="js/media-config.js?v=20270102"></script>
-  <script src="js/backend-client.js?v=20270102"></script>
-  <script src="js/main.js?v=20270102"></script>
+  <script src="js/products.js?v=20270106"></script>
+  <script src="js/media-config.js?v=20270106"></script>
+  <script src="js/backend-client.js?v=20270106"></script>
+  <script src="js/main.js?v=20270106"></script>
 </body>
 </html>

@@ -8,8 +8,9 @@
  * 4. WhatsApp OTP Verification, Direct Merchant UPI (`Krishnaraj35353@ibl`) + QR (`assets/bluewell-upi-qr.svg`), & Admin COD Toggle (`codEnabled`).
  */
 
+const LEGACY_CATALOG_STORAGE_KEYS = ['bluewell_custom_catalog_v1', 'bluewell_custom_catalog_v2'];
 const LEGACY_CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v1';
-const CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v2';
+const CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v3';
 const CONFIG_STORAGE_KEY = 'bluewell_store_config_v1';
 
 const COFFEE_GRIND_OPTIONS = [
@@ -58,10 +59,10 @@ const DEFAULT_PRODUCTS = [
       time: "Stir 5 seconds — dissolves instantly"
     },
     variants: [
-      { label: "50g Glass Bottle", weight: "50g", price: 249 },
-      { label: "100g Glass Bottle", weight: "100g", price: 449, default: true },
-      { label: "250g Glass Bottle", weight: "250g", price: 999 },
-      { label: "500g Glass Bottle", weight: "500g", price: 1849 }
+      { label: "50g Glass Bottle", weight: "50g", price: 249, inStock: false },
+      { label: "100g Glass Bottle", weight: "100g", price: 449, default: true, inStock: true },
+      { label: "250g Glass Bottle", weight: "250g", price: 999, inStock: false },
+      { label: "500g Glass Bottle", weight: "500g", price: 1849, inStock: false }
     ]
   },
   {
@@ -97,10 +98,10 @@ const DEFAULT_PRODUCTS = [
       time: "Stir 5 seconds — smooth crema"
     },
     variants: [
-      { label: "50g Glass Bottle", weight: "50g", price: 269 },
-      { label: "100g Glass Bottle", weight: "100g", price: 479, default: true },
-      { label: "250g Glass Bottle", weight: "250g", price: 1049 },
-      { label: "500g Glass Bottle", weight: "500g", price: 1949 }
+      { label: "50g Glass Bottle", weight: "50g", price: 269, inStock: false },
+      { label: "100g Glass Bottle", weight: "100g", price: 479, default: true, inStock: true },
+      { label: "250g Glass Bottle", weight: "250g", price: 1049, inStock: false },
+      { label: "500g Glass Bottle", weight: "500g", price: 1949, inStock: false }
     ]
   },
   {
@@ -136,10 +137,10 @@ const DEFAULT_PRODUCTS = [
       time: "Stir 5 seconds — velvety finish"
     },
     variants: [
-      { label: "50g Glass Bottle", weight: "50g", price: 269 },
-      { label: "100g Glass Bottle", weight: "100g", price: 479, default: true },
-      { label: "250g Glass Bottle", weight: "250g", price: 1049 },
-      { label: "500g Glass Bottle", weight: "500g", price: 1949 }
+      { label: "50g Glass Bottle", weight: "50g", price: 269, inStock: false },
+      { label: "100g Glass Bottle", weight: "100g", price: 479, default: true, inStock: true },
+      { label: "250g Glass Bottle", weight: "250g", price: 1049, inStock: false },
+      { label: "500g Glass Bottle", weight: "500g", price: 1949, inStock: false }
     ]
   },
   {
@@ -175,23 +176,34 @@ const DEFAULT_PRODUCTS = [
       time: "Stir 5 seconds — instant café mocha"
     },
     variants: [
-      { label: "50g Glass Bottle", weight: "50g", price: 269 },
-      { label: "100g Glass Bottle", weight: "100g", price: 479, default: true },
-      { label: "250g Glass Bottle", weight: "250g", price: 1049 },
-      { label: "500g Glass Bottle", weight: "500g", price: 1949 }
+      { label: "50g Glass Bottle", weight: "50g", price: 269, inStock: false },
+      { label: "100g Glass Bottle", weight: "100g", price: 479, default: true, inStock: true },
+      { label: "250g Glass Bottle", weight: "250g", price: 1049, inStock: false },
+      { label: "500g Glass Bottle", weight: "500g", price: 1949, inStock: false }
     ]
   }
 ];
 
-const DEFAULT_STORE_CONFIG = {
-  name: "Bluewell Ventures",
-  legalBusinessName: "Bluewell Ventures",
+// Immutable official business identity & payment destinations.
+// To change WhatsApp number, UPI ID, or QR code, edit ONLY this block in source code (never via localStorage).
+const OFFICIAL_STORE_IDENTITY = Object.freeze({
   whatsappNumber: "919625715724",
   whatsappDisplay: "+91 96257 15724",
   supportEmail: "support@bluewellventures.in",
   customDomain: "bluewellventures.in",
   upiId: "Krishnaraj35353@ibl",
-  upiQrImage: "assets/bluewell-upi-qr.svg",
+  upiQrImage: "assets/bluewell-upi-qr.svg"
+});
+
+const DEFAULT_STORE_CONFIG = Object.freeze({
+  name: "Bluewell Ventures",
+  legalBusinessName: "Bluewell Ventures",
+  whatsappNumber: OFFICIAL_STORE_IDENTITY.whatsappNumber,
+  whatsappDisplay: OFFICIAL_STORE_IDENTITY.whatsappDisplay,
+  supportEmail: OFFICIAL_STORE_IDENTITY.supportEmail,
+  customDomain: OFFICIAL_STORE_IDENTITY.customDomain,
+  upiId: OFFICIAL_STORE_IDENTITY.upiId,
+  upiQrImage: OFFICIAL_STORE_IDENTITY.upiQrImage,
   freeShippingThreshold: 999,
   flatShippingFee: 70,
   // Payment & Verification Toggles (WhatsApp ordering active; online payment gateway turned OFF)
@@ -215,34 +227,33 @@ const DEFAULT_STORE_CONFIG = {
   apperProjectId: "",
   apperDataStoreId: "",
   apperConsoleUrl: ""
-};
+});
 
 // Hard manual ceiling for any single promo code discount (₹1,000 max per order)
 const MAX_PROMO_DISCOUNT = 1000;
 
-const PROMO_CODES = {
-  WELCOME10: {type: 'percent',value: 10, desc: '10% off on first brew (max ₹1,000)'},
-  BREWFREE: {type: 'flat', value: 100, desc: '₹100 off on orders above ₹500'}
-};
+const PROMO_CODES = Object.freeze({
+  WELCOME10: Object.freeze({type: 'percent', value: 10, desc: '10% off on first brew (max ₹1,000)'}),
+  BREWFREE: Object.freeze({type: 'flat', value: 100, desc: '₹100 off on orders above ₹500'})
+});
 
 function getCatalogProducts() {
   try {
-    // Auto-clear legacy v1 catalog cache containing old flavors (Malabar/Darjeeling/Chikmagalur/Kahwa)
-    if (localStorage.getItem(LEGACY_CATALOG_STORAGE_KEY) !== null) {
-      localStorage.removeItem(LEGACY_CATALOG_STORAGE_KEY);
-    }
+    // Auto-clear legacy v1/v2 catalog caches so stock status (100g in stock; 50g/250g/500g out of stock) applies cleanly
+    LEGACY_CATALOG_STORAGE_KEYS.forEach((k) => {
+      if (localStorage.getItem(k) !== null) localStorage.removeItem(k);
+    });
     const raw = localStorage.getItem(CATALOG_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0 && parsed.every(p => p && typeof p === 'object' && Array.isArray(p.variants) && p.variants.length > 0 && p.variants.every(v => v && typeof v.weight === 'string' && Number.isFinite(Number(v.price)) && Number(v.price) > 0))) {
         return parsed;
       }
-      // Malformed or tampered v2 cache: drop it and fall back cleanly
+      // Malformed or tampered v3 cache: drop it and fall back cleanly
       localStorage.removeItem(CATALOG_STORAGE_KEY);
     }
   } catch (e) {
     try { localStorage.removeItem(CATALOG_STORAGE_KEY); } catch (_) {}
-    console.error("Catalog load error", e);
   }
   return DEFAULT_PRODUCTS.map(p => JSON.parse(JSON.stringify(p)));
 }
@@ -259,49 +270,45 @@ function resetCatalogProducts() {
 }
 
 function getStoreConfig() {
+  let stored = {};
   try {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        const cleanEmail = (!parsed.supportEmail || parsed.supportEmail === 'ginsane956@gmail.com')
-          ? DEFAULT_STORE_CONFIG.supportEmail
-          : parsed.supportEmail;
-        const cleanWa = (!parsed.whatsappNumber || parsed.whatsappNumber === '918130350101')
-          ? DEFAULT_STORE_CONFIG.whatsappNumber
-          : parsed.whatsappNumber;
-        const cleanWaDisplay = (cleanWa === DEFAULT_STORE_CONFIG.whatsappNumber)
-          ? DEFAULT_STORE_CONFIG.whatsappDisplay
-          : (parsed.whatsappDisplay || '');
-        const cleanDomain = (!parsed.customDomain || parsed.customDomain === 'bluewellventure.in')
-          ? DEFAULT_STORE_CONFIG.customDomain
-          : parsed.customDomain;
-        return {
-          ...DEFAULT_STORE_CONFIG,
-          ...parsed,
-          supportEmail: cleanEmail,
-          customDomain: cleanDomain,
-          whatsappNumber: cleanWa,
-          whatsappDisplay: cleanWaDisplay,
-          // Enforce WhatsApp ordering mode & OTP; keep payment gateway integration turned OFF
-          onlineGatewayEnabled: false,
-          codEnabled: false,
-          whatsappPaymentEnabled: true,
-          whatsappOtpEnabled: true,
-          shiprocketEnabled: false,
-          upiId: parsed.upiId || DEFAULT_STORE_CONFIG.upiId,
-          upiQrImage: parsed.upiQrImage || DEFAULT_STORE_CONFIG.upiQrImage
-        };
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        stored = parsed;
       }
     }
   } catch (e) {
-    console.error("Config load error", e);
+    try { localStorage.removeItem(CONFIG_STORAGE_KEY); } catch (_) {}
   }
-  return { ...DEFAULT_STORE_CONFIG };
+  // Never allow localStorage to override official payment destination, WhatsApp number, domain, email, or disabled gateway flags.
+  return {
+    ...DEFAULT_STORE_CONFIG,
+    ...stored,
+    ...OFFICIAL_STORE_IDENTITY,
+    onlineGatewayEnabled: false,
+    codEnabled: false,
+    whatsappPaymentEnabled: true,
+    whatsappOtpEnabled: true,
+    shiprocketEnabled: false,
+    gatewayMode: "disabled"
+  };
 }
 
 function saveStoreConfig(newConfig) {
-  const merged = { ...getStoreConfig(), ...newConfig };
+  const safeInput = (newConfig && typeof newConfig === 'object') ? newConfig : {};
+  const merged = {
+    ...getStoreConfig(),
+    ...safeInput,
+    ...OFFICIAL_STORE_IDENTITY,
+    onlineGatewayEnabled: false,
+    codEnabled: false,
+    whatsappPaymentEnabled: true,
+    whatsappOtpEnabled: true,
+    shiprocketEnabled: false,
+    gatewayMode: "disabled"
+  };
   localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(merged));
   Object.assign(STORE_CONFIG, merged);
   return merged;

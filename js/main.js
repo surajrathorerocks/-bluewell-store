@@ -26,27 +26,31 @@ function refreshStoreState() {
     STORE_CONFIG = getStoreConfig();
   }
   if (STORE_CONFIG && typeof STORE_CONFIG === 'object') {
-    const email = String(STORE_CONFIG.supportEmail || '').trim().toLowerCase();
+    const locked = (typeof OFFICIAL_STORE_IDENTITY !== 'undefined' && OFFICIAL_STORE_IDENTITY)
+      ? OFFICIAL_STORE_IDENTITY
+      : {
+          whatsappNumber: '919625715724',
+          whatsappDisplay: '+91 96257 15724',
+          supportEmail: 'support@bluewellventures.in',
+          customDomain: 'bluewellventures.in',
+          upiId: 'Krishnaraj35353@ibl',
+          upiQrImage: 'assets/bluewell-upi-qr.svg'
+        };
     let migrated = false;
-    if (!email || email === 'ginsane956@gmail.com') {
-      STORE_CONFIG.supportEmail = 'support@bluewellventures.in';
-      migrated = true;
-    }
-    if (String(STORE_CONFIG.customDomain || '').trim().toLowerCase() === 'bluewellventure.in') {
-      STORE_CONFIG.customDomain = 'bluewellventures.in';
-      migrated = true;
-    }
-    if (!STORE_CONFIG.whatsappNumber || String(STORE_CONFIG.whatsappNumber || '').replace(/\D/g, '') === '918130350101') {
-      STORE_CONFIG.whatsappNumber = '919625715724';
-      STORE_CONFIG.whatsappDisplay = '+91 96257 15724';
-      migrated = true;
-    }
+    Object.keys(locked).forEach((key) => {
+      if (STORE_CONFIG[key] !== locked[key]) {
+        STORE_CONFIG[key] = locked[key];
+        migrated = true;
+      }
+    });
     // Keep payment gateway integration turned OFF; route orders via WhatsApp
-    if (STORE_CONFIG.onlineGatewayEnabled !== false || STORE_CONFIG.codEnabled !== false || STORE_CONFIG.whatsappPaymentEnabled !== true) {
+    if (STORE_CONFIG.onlineGatewayEnabled !== false || STORE_CONFIG.codEnabled !== false || STORE_CONFIG.whatsappPaymentEnabled !== true || STORE_CONFIG.whatsappOtpEnabled !== true || STORE_CONFIG.shiprocketEnabled !== false) {
       STORE_CONFIG.onlineGatewayEnabled = false;
       STORE_CONFIG.codEnabled = false;
       STORE_CONFIG.whatsappPaymentEnabled = true;
+      STORE_CONFIG.whatsappOtpEnabled = true;
       STORE_CONFIG.shiprocketEnabled = false;
+      STORE_CONFIG.gatewayMode = 'disabled';
       migrated = true;
     }
     if (migrated && typeof CONFIG_STORAGE_KEY !== 'undefined') {
@@ -67,6 +71,14 @@ function refreshStoreState() {
 // ==========================================
 const CART_STORAGE_KEY = 'bluewell_cart';
 
+function normalizeIndianPhone(raw) {
+  let digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length > 10 && digits.startsWith('0091')) digits = digits.slice(4);
+  else if (digits.length > 10 && digits.startsWith('91')) digits = digits.slice(digits.length - 10);
+  else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  return digits.slice(0, 10);
+}
+
 function getCart() {
   try {
     refreshStoreState();
@@ -75,15 +87,16 @@ function getCart() {
     if (!Array.isArray(parsed)) return [];
 
     // Bottleneck Fix #2: Always recalculate unit prices from the canonical PRODUCTS catalog,
-    // drop unknown product IDs, and enforce positive integer quantities (1..999).
+    // drop unknown product IDs and out-of-stock variants, and enforce positive integer quantities (1..999).
     return parsed
       .filter(item => item && typeof item === 'object')
       .map(item => {
         const product = PRODUCTS.find(p => p.id === Number(item.id));
         if (!product || !Array.isArray(product.variants) || !product.variants.length) return null;
         const variant = product.variants.find(v => v.weight === item.weight) || product.variants[0];
+        if (!variant || variant.inStock === false) return null;
         const rawQty = Math.floor(Number(item.quantity));
-        if (!variant || !Number.isFinite(rawQty) || rawQty <= 0) return null;
+        if (!Number.isFinite(rawQty) || rawQty <= 0) return null;
         return {
           ...item,
           id: product.id,
@@ -96,7 +109,6 @@ function getCart() {
       })
       .filter(Boolean);
   } catch (e) {
-    console.error("Cart read error", e);
     return [];
   }
 }
@@ -112,6 +124,10 @@ function addToCart(productId, selectedVariantWeight, quantity = 1, selectedGrind
   if (!product) return;
 
   const variant = product.variants.find(v => v.weight === selectedVariantWeight) || product.variants[0];
+  if (!variant || variant.inStock === false) {
+    showToast(`${variant ? variant.weight : selectedVariantWeight} is currently out of stock. Please choose 100g.`);
+    return;
+  }
   const grindList = product.grindOptions || [{ id: 'standard', label: 'Standard Pack', default: true }];
   const grind = grindList.find(g => g.id === selectedGrindId) || grindList.find(g => g.default) || grindList[0];
 
@@ -186,7 +202,10 @@ function updateCartBadge() {
 
 function setupStoreContactLinks() {
   refreshStoreState();
-  const whatsappNumber = (STORE_CONFIG.whatsappNumber || '').replace(/\D/g, '');
+  const lockedWa = (typeof OFFICIAL_STORE_IDENTITY !== 'undefined' && OFFICIAL_STORE_IDENTITY.whatsappNumber)
+    ? OFFICIAL_STORE_IDENTITY.whatsappNumber
+    : (STORE_CONFIG.whatsappNumber || '');
+  const whatsappNumber = String(lockedWa).replace(/\D/g, '');
   const hasWhatsApp = Boolean(STORE_CONFIG.whatsappPaymentEnabled) && /^\d{10,15}$/.test(whatsappNumber);
 
   document.querySelectorAll('[data-store-whatsapp]').forEach(link => {
@@ -354,12 +373,27 @@ function resolveSafeImageUrl(rawUrl, fallback = 'images/labels/pure-classic.jpg'
   return fallback;
 }
 
+function setupImageFallbackListener() {
+  if (typeof document === 'undefined') return;
+  document.addEventListener('error', (event) => {
+    const target = event.target;
+    if (!target || target.tagName !== 'IMG') return;
+    const rawFallback = target.getAttribute('data-fallback-src');
+    if (!rawFallback) return;
+    target.removeAttribute('data-fallback-src');
+    const safeFallback = resolveSafeImageUrl(rawFallback, '');
+    if (safeFallback && target.getAttribute('src') !== safeFallback) {
+      target.setAttribute('src', safeFallback);
+    }
+  }, true);
+}
+
 function build3DGlassBottleHTML(f) {
   const fallbackLbl = resolveSafeImageUrl(f.labelImage || f.src || f.image);
   if (f.bottlePhoto) {
     const safePhoto = resolveSafeImageUrl(f.bottlePhoto, '');
     if (safePhoto) {
-      return `<div class="real-bottle-3d"><img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(f.title || f.name)} bottle" onerror="this.onerror=null;this.src='${escapeHtml(fallbackLbl)}';"></div>`;
+      return `<div class="real-bottle-3d"><img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(f.title || f.name)} bottle" data-fallback-src="${escapeHtml(fallbackLbl)}"></div>`;
     }
   }
   const N = 16, capR = 40, neckR = 34, shoulderR = 54, bodyR = 64;
@@ -420,7 +454,7 @@ function buildMiniGlassBottleHTML(product, weight = '100g', scale = 1) {
   if (product.bottlePhoto) {
     const safePhoto = resolveSafeImageUrl(product.bottlePhoto, '');
     if (safePhoto) {
-      return `<img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(product.name)}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackLbl)}';" style="height:175px;object-fit:contain;margin:0 auto;display:block;transform:scale(${scale});">`;
+      return `<img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(product.name)}" data-fallback-src="${escapeHtml(fallbackLbl)}" style="height:175px;object-fit:contain;margin:0 auto;display:block;transform:scale(${scale});">`;
     }
   }
   const gDark = product.granuleDark || '#2a160c';
@@ -532,13 +566,19 @@ function renderHomeSizesStrip() {
     { size: '250g', role: 'Everyday Home', cups: '~125 cups', scale: 0.95 },
     { size: '500g', role: 'Reserve & Café', cups: '~250 cups', scale: 1.07 }
   ];
-  grid.innerHTML = meta.map((m, i) => `
-    <div class="bw-size-card">
-      <div class="bw-size-box">${buildMiniGlassBottleHTML(PRODUCTS[i % PRODUCTS.length], m.size, m.scale)}</div>
+  grid.innerHTML = meta.map((m, i) => {
+    const prod = PRODUCTS[i % PRODUCTS.length];
+    const variant = prod.variants.find(v => v.weight === m.size);
+    const inStock = !variant || variant.inStock !== false;
+    return `
+    <a href="product.html?id=${encodeURIComponent(prod.id)}" class="bw-size-card ${inStock ? '' : 'oos'}" aria-label="${escapeHtml(prod.name)} ${m.size} — ${inStock ? 'In Stock' : 'Out of Stock'}">
+      <div class="bw-size-box">${buildMiniGlassBottleHTML(prod, m.size, m.scale)}</div>
       <h3 class="font-display">${m.size}</h3>
-      <p><strong>${m.role}</strong> • ${m.cups}</p>
-    </div>
-  `).join('');
+      <p><strong>${m.role}</strong></p>
+      <p style="font-size:0.78rem; color:#d8cfc3;">${m.cups}</p>
+      <span class="bw-stock-pill ${inStock ? 'in' : 'out'}">${inStock ? 'In Stock' : 'Out of Stock'}</span>
+    </a>`;
+  }).join('');
 }
 
 const EXPLORER_PALETTES = [
@@ -568,12 +608,12 @@ function renderBlendExplorer() {
 
     const tabsHTML = PRODUCTS.map((p, idx) => `
       <button type="button" class="explorer-tab-btn ${idx === activeIndex ? 'active' : ''}" data-explorer-idx="${idx}">
-        <span class="explorer-tab-title">${p.name}</span>
-        <span class="explorer-tab-sub">${p.tagline || p.categoryLabel}</span>
+        <span class="explorer-tab-title">${escapeHtml(p.name)}</span>
+        <span class="explorer-tab-sub">${escapeHtml(p.tagline || p.categoryLabel)}</span>
       </button>
     `).join('');
 
-    const notesHTML = (product.tastingNotes || []).map(n => `<span class="tag-pill">${n}</span>`).join('');
+    const notesHTML = (product.tastingNotes || []).map(n => `<span class="tag-pill">${escapeHtml(n)}</span>`).join('');
 
     root.innerHTML = `
       <div class="blend-explorer-card" style="--explorer-bg: ${palette.bg}; --explorer-accent: ${palette.accent};">
@@ -702,14 +742,14 @@ function renderBagDrawer() {
 
   const itemsHTML = cart.map((item, idx) => `
     <div class="bag-drawer-item">
-      <img src="${item.image}" alt="${item.name}">
+      <img src="${escapeHtml(resolveSafeImageUrl(item.image))}" alt="${escapeHtml(item.name)}">
       <div>
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
-          <a href="product.html?id=${item.id}" style="font-weight:700; font-size:0.9rem; line-height:1.3; color:var(--espresso);">${item.name}</a>
+          <a href="product.html?id=${encodeURIComponent(item.id)}" style="font-weight:700; font-size:0.9rem; line-height:1.3; color:var(--espresso);">${escapeHtml(item.name)}</a>
           <button type="button" class="remove-btn" data-drawer-action="remove" data-index="${idx}" style="min-height:auto; padding:0; font-size:0.76rem;">Remove</button>
         </div>
         <p style="font-size:0.76rem; color:var(--text-muted); margin:0.2rem 0 0.45rem;">
-          ${item.weight}${item.grindLabel ? ` • ${item.grindLabel}` : ''}
+          ${escapeHtml(item.weight)}${item.grindLabel ? ` • ${escapeHtml(item.grindLabel)}` : ''}
         </p>
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div class="qty-control" style="transform:scale(0.86); transform-origin:left center;">
@@ -836,11 +876,11 @@ function setupSearchModal() {
     resultsEl.innerHTML = matches.map(p => {
       const defVar = (p.variants && (p.variants.find(v => v.default) || p.variants[0])) || { price: 449, weight: '250g' };
       return `
-        <a href="product.html?id=${p.id}" class="search-result-item">
-          <img src="${p.image}" alt="${p.name}">
+        <a href="product.html?id=${encodeURIComponent(p.id)}" class="search-result-item">
+          <img src="${escapeHtml(resolveSafeImageUrl(p.image))}" alt="${escapeHtml(p.name)}">
           <div>
-            <strong style="display:block; font-size:0.9rem; color:var(--espresso);">${p.name}</strong>
-            <span style="font-size:0.76rem; color:var(--text-muted);">${p.categoryLabel} • ${defVar.weight}</span>
+            <strong style="display:block; font-size:0.9rem; color:var(--espresso);">${escapeHtml(p.name)}</strong>
+            <span style="font-size:0.76rem; color:var(--text-muted);">${escapeHtml(p.categoryLabel)} • ${escapeHtml(defVar.weight)}</span>
           </div>
           <strong style="color:var(--primary); font-family:var(--font-heading);">₹${Number(defVar.price).toLocaleString('en-IN')}</strong>
         </a>
@@ -872,12 +912,12 @@ function setupSearchModal() {
 function buildStoreMediaHTML(item, className = '', showControlsForVideo = false) {
   if (item && item.type === 'video') {
     const controlsAttr = showControlsForVideo ? 'controls' : '';
-    const posterAttr = item.poster ? `poster="${item.poster}"` : '';
-    return `<video class="${className}" autoplay muted loop playsinline ${controlsAttr} ${posterAttr} preload="metadata"><source src="${item.src}"></video>`;
+    const posterAttr = item.poster ? `poster="${escapeHtml(resolveSafeImageUrl(item.poster))}"` : '';
+    return `<video class="${escapeHtml(className)}" autoplay muted loop playsinline ${controlsAttr} ${posterAttr} preload="metadata"><source src="${escapeHtml(resolveSafeImageUrl(item.src, ''))}"></video>`;
   }
-  const src = (item && item.src) || 'images/hero-filter-coffee.svg';
-  const alt = (item && (item.alt || item.title)) || 'Bluewell Ventures specialty coffee and tea';
-  return `<img src="${src}" alt="${alt}" class="${className}">`;
+  const src = resolveSafeImageUrl(item && item.src, 'images/labels/pure-classic.jpg');
+  const alt = (item && (item.alt || item.title)) || 'Bluewell Ventures freeze-dried instant coffee';
+  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" class="${escapeHtml(className)}">`;
 }
 
 function renderHeroSlider() {
@@ -897,10 +937,33 @@ function renderHeroSlider() {
   let rotY = 0, rotX = -7, isDragging = false, dragSX = 0, dragSY = 0, baseRY = 0, baseRX = -7, floatPhase = 0;
 
   const pad2 = (n) => String(n).padStart(2, '0');
-  const getVariantPrice = (slide, wt) => {
+  const getVariantObj = (slide, wt) => {
     const prod = PRODUCTS.find(p => p.id === Number(slide.productId));
-    const v = prod && Array.isArray(prod.variants) ? prod.variants.find(x => x.weight === wt) : null;
+    return prod && Array.isArray(prod.variants) ? prod.variants.find(x => x.weight === wt) : null;
+  };
+  const getVariantPrice = (slide, wt) => {
+    const v = getVariantObj(slide, wt);
     return v ? Number(v.price) : 449;
+  };
+  const isHeroSizeInStock = (slide, wt) => {
+    const v = getVariantObj(slide, wt);
+    return !v || v.inStock !== false;
+  };
+  const syncHeroStockUI = (slide) => {
+    const inStock = isHeroSizeInStock(slide, heroSize);
+    const lbl = document.getElementById('hero-price-lbl');
+    if (lbl) lbl.textContent = `₹${getVariantPrice(slide, heroSize)} • ${heroSize}${inStock ? '' : ' • Out of Stock'}`;
+    const addBtn = document.getElementById('hero-add-btn');
+    if (addBtn) {
+      addBtn.disabled = !inStock;
+      addBtn.textContent = inStock ? '+ Add Bottle →' : 'Out of Stock';
+      addBtn.style.opacity = inStock ? '1' : '0.55';
+      addBtn.style.cursor = inStock ? 'pointer' : 'not-allowed';
+    }
+    heroRoot.querySelectorAll('[data-hero-size]').forEach(b => {
+      const sz = b.getAttribute('data-hero-size');
+      b.classList.toggle('out-of-stock', !isHeroSizeInStock(slide, sz));
+    });
   };
 
   heroRoot.innerHTML = `
@@ -982,7 +1045,7 @@ function renderHeroSlider() {
     document.getElementById('hero-kicker').textContent = s.kicker || '';
     document.getElementById('hero-subtitle').textContent = s.subtitle || '';
     document.getElementById('hero-wt-pill').textContent = heroSize;
-    document.getElementById('hero-price-lbl').textContent = `₹${getVariantPrice(s, heroSize)} • ${heroSize}`;
+    syncHeroStockUI(s);
     const prod = PRODUCTS.find(p => p.id === Number(s.productId));
     const mergedSlide = (prod && prod.bottlePhoto)
       ? { ...s, bottlePhoto: prod.bottlePhoto }
@@ -1059,7 +1122,7 @@ function renderHeroSlider() {
       const pill = document.getElementById('hero-wt-pill');
       pill.textContent = heroSize;
       pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 280);
-      document.getElementById('hero-price-lbl').textContent = `₹${getVariantPrice(slides[currentIdx], heroSize)} • ${heroSize}`;
+      syncHeroStockUI(slides[currentIdx]);
       applyTransform(0, 1);
     });
   });
@@ -1073,6 +1136,10 @@ function renderHeroSlider() {
     const s = slides[currentIdx];
     const prod = PRODUCTS.find(p => p.id === Number(s.productId));
     if (!prod) return;
+    if (!isHeroSizeInStock(s, heroSize)) {
+      showToast(`${heroSize} is currently out of stock. Please choose 100g.`);
+      return;
+    }
     const gr = (prod.grindOptions && prod.grindOptions[0]) ? prod.grindOptions[0].id : 'glass-bottle';
     addToCart(prod.id, heroSize, 1, gr);
     launchFlyToBag(scene, resolveSafeImageUrl(prod.bottlePhoto || s.labelImage || s.src));
@@ -1238,15 +1305,26 @@ function renderStoryPlantShowcases() {
     };
 
     const resetTimer = () => {
-      if (timer) clearInterval(timer);
+      if (timer) { clearInterval(timer); timer = null; }
       const delay = Number(STORE_MEDIA_CONFIG.storyAutoSlideMs) || 0;
-      if (delay > 0 && slides.length > 1) {
+      if (delay > 0 && slides.length > 1 && !(typeof document !== 'undefined' && document.hidden)) {
         timer = setInterval(() => {
+          if (typeof document !== 'undefined' && document.hidden) return;
           idx = (idx + 1) % slides.length;
           draw();
         }, delay);
       }
     };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (timer) { clearInterval(timer); timer = null; }
+        } else {
+          resetTimer();
+        }
+      });
+    }
 
     container.addEventListener('mouseenter', () => { if (timer) clearInterval(timer); });
     container.addEventListener('mouseleave', resetTimer);
@@ -1254,6 +1332,31 @@ function renderStoryPlantShowcases() {
     draw();
     resetTimer();
   });
+}
+
+function setupActiveNavSwitchMicroInteraction() {
+  // Guarantees ONLY ONE link can ever be highlighted at a time in desktop nav & mobile drawer
+  // and plays a smooth micro-interaction pill transition when clicked!
+  const bindSingleActive = (selector) => {
+    const links = Array.from(document.querySelectorAll(selector));
+    if (!links.length) return;
+    // De-duplicate any accidental double `.active` classes on initial page load
+    let foundFirst = false;
+    links.forEach(a => {
+      if (a.classList.contains('active')) {
+        if (foundFirst) a.classList.remove('active');
+        else foundFirst = true;
+      }
+    });
+    links.forEach(a => {
+      a.addEventListener('click', () => {
+        links.forEach(el => el.classList.remove('active'));
+        a.classList.add('active');
+      });
+    });
+  };
+  bindSingleActive('.nav-links a');
+  bindSingleActive('.mobile-nav-links a');
 }
 
 function setupScrollSpyNav() {
@@ -1397,11 +1500,14 @@ function renderProductDetailPage() {
   let qty = 1;
 
   const renderContent = () => {
-    const pillsHTML = product.variants.map(v => `
-      <button type="button" class="variant-pill ${v.weight === currentVariant.weight ? 'active' : ''}" data-weight="${v.weight}">
-        ${v.label} (₹${Number(v.price).toLocaleString('en-IN')})
-      </button>
-    `).join('');
+    const vInStock = currentVariant.inStock !== false;
+    const pillsHTML = product.variants.map(v => {
+      const oos = v.inStock === false;
+      return `
+      <button type="button" class="variant-pill ${v.weight === currentVariant.weight ? 'active' : ''} ${oos ? 'out-of-stock' : ''}" data-weight="${v.weight}">
+        ${escapeHtml(v.label)} (₹${Number(v.price).toLocaleString('en-IN')})${oos ? ' • Out of Stock' : ''}
+      </button>`;
+    }).join('');
 
     const grindSelectorHTML = (product.category === 'coffee' && grindList.length > 1) ? `
       <div class="variant-selector">
@@ -1470,10 +1576,10 @@ function renderProductDetailPage() {
             </div>
 
             <div class="detail-action-buttons">
-              <button type="button" class="btn btn-primary" id="add-to-cart-action">
-                Add to Bag • <span id="btn-total-display">₹${(currentVariant.price * qty).toLocaleString('en-IN')}</span>
+              <button type="button" class="btn btn-primary" id="add-to-cart-action" ${vInStock ? '' : 'disabled style="opacity:0.55;cursor:not-allowed;"'}>
+                ${vInStock ? `Add to Bag • <span id="btn-total-display">₹${(currentVariant.price * qty).toLocaleString('en-IN')}</span>` : 'Out of Stock'}
               </button>
-              <button type="button" class="btn btn-forest" id="buy-now-action">
+              <button type="button" class="btn btn-forest" id="buy-now-action" ${vInStock ? '' : 'disabled style="opacity:0.55;cursor:not-allowed;"'}>
                 Proceed to Checkout →
               </button>
             </div>
@@ -1681,8 +1787,11 @@ function renderCartPage() {
     : `<div class="free-shipping-progress">Add <strong>₹${(freeThreshold - subtotal).toLocaleString('en-IN')}</strong> more to unlock <strong>FREE delivery</strong> (₹${STORE_CONFIG.flatShippingFee} below ₹${freeThreshold}).</div>`;
 
   // Bottleneck Fix #1: NPCI >₹2,000 Gallery QR warning + One-Tap UPI App Deep Links + Copy UPI ID button
-  const upiUri = STORE_CONFIG.upiId
-    ? `upi://pay?pa=${encodeURIComponent(STORE_CONFIG.upiId)}&pn=${encodeURIComponent(STORE_CONFIG.name)}&am=${grandTotal}&cu=INR`
+  const lockedUpiId = (typeof OFFICIAL_STORE_IDENTITY !== 'undefined' && OFFICIAL_STORE_IDENTITY.upiId)
+    ? OFFICIAL_STORE_IDENTITY.upiId
+    : (STORE_CONFIG.upiId || '');
+  const upiUri = lockedUpiId
+    ? `upi://pay?pa=${encodeURIComponent(lockedUpiId)}&pn=${encodeURIComponent(STORE_CONFIG.name)}&am=${grandTotal}&cu=INR`
     : '';
 
   container.innerHTML = `
@@ -1771,7 +1880,7 @@ function renderCartPage() {
 
           <div class="form-group">
             <label for="cust-phone">10-Digit WhatsApp Number *</label>
-            <input type="tel" id="cust-phone" class="form-control" required placeholder="e.g. 9876543210" pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number starting with 6-9" autocomplete="tel" value="${escapeHtml(checkoutDraftState.phone)}">
+            <input type="tel" id="cust-phone" class="form-control" required inputmode="tel" placeholder="e.g. 9876543210 (+91 auto-removed)" title="Enter or paste your 10-digit Indian mobile number (+91 is removed automatically)" autocomplete="tel" value="${escapeHtml(normalizeIndianPhone(checkoutDraftState.phone))}">
           </div>
 
           ${(STORE_CONFIG.whatsappPaymentEnabled && typeof window.BluewellBackend !== 'undefined') ? (() => {
@@ -1783,11 +1892,11 @@ function renderCartPage() {
             return `
               <div class="otp-onscreen-box" style="background:#FFF8E7; border:1.5px solid #E3C07B; border-radius:12px; padding:0.85rem 1rem; margin-bottom:1rem;">
                 <p style="margin:0 0 0.45rem; font-size:0.8rem; color:#5C4018; font-weight:700;">
-                  📌 Note: Your WhatsApp OTP will be generated directly on this screen below — please watch this box after clicking Generate OTP. Valid for 1 minute (click Resend OTP if it expires).
+                  📌 Note: Your OTP will be generated directly on this screen below — please watch this box after clicking Generate On-Screen OTP. Valid for 1 minute (click Resend OTP if it expires).
                 </p>
                 <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
                   <button type="button" class="btn btn-outline" id="send-whatsapp-otp-btn" style="min-height:38px; padding:0.35rem 0.85rem; font-size:0.8rem;">
-                    ${(activeForPhone || isExpired) ? '↻ Resend OTP' : 'Generate WhatsApp OTP'}
+                    ${(activeForPhone || isExpired) ? '↻ Resend OTP' : 'Generate On-Screen OTP'}
                   </button>
                   <input type="text" id="whatsapp-otp-input" class="form-control" maxlength="6" placeholder="6-digit OTP" value="${escapeHtml(checkoutDraftState.otpCodeInput || '')}" style="max-width:130px; min-height:38px; font-size:0.88rem; letter-spacing:0.12em; font-weight:700; text-align:center; color:#1B1B1B; background:#FFFFFF;">
                   <button type="button" class="btn btn-primary" id="verify-whatsapp-otp-btn" style="min-height:38px; padding:0.35rem 0.9rem; font-size:0.8rem;">Verify OTP</button>
@@ -1819,8 +1928,12 @@ function renderCartPage() {
           </div>
 
           <div class="form-group">
-            <label for="cust-pincode">Delivery PIN Code *</label>
-            <input type="text" id="cust-pincode" class="form-control" required placeholder="6-digit PIN code" pattern="[1-9][0-9]{5}" title="Enter a valid 6-digit Indian PIN code" autocomplete="postal-code" value="${escapeHtml(checkoutDraftState.pincode)}">
+            <label for="cust-pincode">Delivery PIN Code * (India Post Verified)</label>
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="cust-pincode" class="form-control" required inputmode="numeric" maxlength="6" placeholder="6-digit PIN code" pattern="[1-9][0-9]{5}" title="Enter a valid 6-digit Indian PIN code" autocomplete="postal-code" value="${escapeHtml(checkoutDraftState.pincode)}" style="flex:1; min-width:150px;">
+              <button type="button" class="btn btn-outline" id="verify-pincode-btn" style="min-height:44px; padding:0.4rem 0.95rem; font-size:0.82rem; white-space:nowrap;">Verify PIN</button>
+            </div>
+            <div id="pincode-verify-status" role="status" aria-live="polite" style="margin-top:0.45rem; font-size:0.82rem; font-weight:700; display:none;"></div>
           </div>
 
           ${checkoutDraftState.paymentMethod === 'prepaid_upi' ? `
@@ -1840,7 +1953,7 @@ function renderCartPage() {
 
               <div class="qr-placeholder" aria-label="UPI QR code">
                 ${STORE_CONFIG.upiQrImage
-                  ? `<img src="${escapeHtml(STORE_CONFIG.upiQrImage)}" alt="Bluewell Ventures Merchant UPI QR Code">`
+                  ? `<img src="${escapeHtml(resolveSafeImageUrl(STORE_CONFIG.upiQrImage, 'assets/bluewell-upi-qr.svg'))}" alt="Bluewell Ventures Merchant UPI QR Code">`
                   : `<span>UPI QR not configured</span>`}
               </div>
 
@@ -1908,12 +2021,106 @@ function renderCartPage() {
     });
   }
 
+  const pinInputEl = document.getElementById('cust-pincode');
+  const cityInputEl = document.getElementById('cust-city');
+  const stateInputEl = document.getElementById('cust-state');
+  const pinVerifyBtn = document.getElementById('verify-pincode-btn');
+  const pinStatusEl = document.getElementById('pincode-verify-status');
+  let _pinDebounceTimer = null;
+
+  const renderPinStatus = (res) => {
+    if (!pinStatusEl || !res) return;
+    pinStatusEl.style.display = 'block';
+    pinStatusEl.innerHTML = '';
+    const msgSpan = document.createElement('span');
+    msgSpan.textContent = res.message || '';
+    if (res.ok && res.code === 'MATCH') {
+      pinStatusEl.style.color = '#1B7F44';
+    } else if (res.ok && res.code === 'OFFLINE_FALLBACK') {
+      pinStatusEl.style.color = '#8A5A12';
+    } else {
+      pinStatusEl.style.color = '#B42318';
+    }
+    pinStatusEl.appendChild(msgSpan);
+
+    // Safe 1-click "Use Official Match" autofix button (uses textContent & .value — zero XSS!)
+    if (!res.ok && res.suggestion && res.suggestion.city && res.suggestion.state) {
+      const fixBtn = document.createElement('button');
+      fixBtn.type = 'button';
+      fixBtn.className = 'btn btn-outline';
+      fixBtn.style.cssText = 'margin-left:0.5rem; margin-top:0.35rem; min-height:28px; padding:0.15rem 0.6rem; font-size:0.74rem;';
+      fixBtn.textContent = `Use ${res.suggestion.city}, ${res.suggestion.state}`;
+      fixBtn.addEventListener('click', () => {
+        if (cityInputEl) cityInputEl.value = res.suggestion.city;
+        if (stateInputEl) stateInputEl.value = res.suggestion.state;
+        captureCheckoutDraftState();
+        runPinCheck();
+      });
+      pinStatusEl.appendChild(fixBtn);
+    }
+  };
+
+  const runPinCheck = async () => {
+    if (!pinInputEl || !window.BluewellPinVerifier) return null;
+    const clean = window.BluewellPinVerifier.cleanPin(pinInputEl.value);
+    if (pinInputEl.value !== clean) pinInputEl.value = clean;
+    if (!clean) {
+      if (pinStatusEl) pinStatusEl.style.display = 'none';
+      return null;
+    }
+    if (pinStatusEl) {
+      pinStatusEl.style.display = 'block';
+      pinStatusEl.style.color = '#5A524A';
+      pinStatusEl.textContent = 'Checking India Post PIN records...';
+    }
+    const res = await window.BluewellPinVerifier.verifyPinWithCityState(
+      clean,
+      cityInputEl ? cityInputEl.value : '',
+      stateInputEl ? stateInputEl.value : ''
+    );
+    renderPinStatus(res);
+    return res;
+  };
+
+  if (pinVerifyBtn) pinVerifyBtn.addEventListener('click', runPinCheck);
+  if (pinInputEl) {
+    pinInputEl.addEventListener('input', () => {
+      const clean = window.BluewellPinVerifier ? window.BluewellPinVerifier.cleanPin(pinInputEl.value).slice(0, 6) : pinInputEl.value;
+      if (pinInputEl.value !== clean) pinInputEl.value = clean;
+      if (_pinDebounceTimer) clearTimeout(_pinDebounceTimer);
+      if (clean.length === 6) {
+        _pinDebounceTimer = setTimeout(runPinCheck, 450);
+      } else if (pinStatusEl) {
+        pinStatusEl.style.display = 'none';
+      }
+    });
+  }
+  [cityInputEl, stateInputEl].forEach((el) => {
+    if (!el) return;
+    el.addEventListener('change', () => {
+      if (pinInputEl && pinInputEl.value.length === 6) runPinCheck();
+    });
+  });
+
+  const phoneFieldEl = document.getElementById('cust-phone');
+  if (phoneFieldEl) {
+    const cleanPhoneField = () => {
+      const normalized = normalizeIndianPhone(phoneFieldEl.value);
+      if (phoneFieldEl.value !== normalized) phoneFieldEl.value = normalized;
+      checkoutDraftState.phone = normalized;
+    };
+    phoneFieldEl.addEventListener('input', cleanPhoneField);
+    phoneFieldEl.addEventListener('change', cleanPhoneField);
+    phoneFieldEl.addEventListener('paste', () => setTimeout(cleanPhoneField, 0));
+  }
+
   const sendOtpBtn = document.getElementById('send-whatsapp-otp-btn');
   if (sendOtpBtn) {
     sendOtpBtn.addEventListener('click', () => {
       captureCheckoutDraftState();
-      const phoneInput = document.getElementById('cust-phone').value;
-      const res = window.BluewellBackend.requestWhatsAppOtp(phoneInput);
+      const cleanedInput = normalizeIndianPhone(document.getElementById('cust-phone').value);
+      document.getElementById('cust-phone').value = cleanedInput;
+      const res = window.BluewellBackend.requestWhatsAppOtp(cleanedInput);
       if (!res.ok) {
         showToast(res.error);
         return;
@@ -2022,7 +2229,8 @@ function renderCartPage() {
 
     const name = document.getElementById('cust-name').value.trim();
     const email = (document.getElementById('cust-email') || {}).value ? document.getElementById('cust-email').value.trim() : '';
-    const rawPhone = document.getElementById('cust-phone').value.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    const rawPhone = normalizeIndianPhone(document.getElementById('cust-phone').value);
+    document.getElementById('cust-phone').value = rawPhone;
     const address = document.getElementById('cust-address').value.trim();
     const city = document.getElementById('cust-city').value.trim();
     const state = (document.getElementById('cust-state') || {}).value ? document.getElementById('cust-state').value.trim() : '';
@@ -2037,6 +2245,16 @@ function renderCartPage() {
     if (!/^[1-9]\d{5}$/.test(pincode)) {
       showToast('Please enter a valid 6-digit Indian PIN code.');
       return;
+    }
+    // Live India Post PIN ↔ City ↔ State verification (with offline postal-circle fallback!)
+    if (window.BluewellPinVerifier && typeof window.BluewellPinVerifier.verifyPinWithCityState === 'function') {
+      const pinCheck = await window.BluewellPinVerifier.verifyPinWithCityState(pincode, city, state);
+      renderPinStatus(pinCheck);
+      if (!pinCheck.ok) {
+        showToast(pinCheck.message || 'PIN code does not match the entered City/State.', 8000);
+        if (pinInputEl) pinInputEl.focus();
+        return;
+      }
     }
     if (utrVal && !/^\d{12}$/.test(utrVal)) {
       showToast('UPI UTR / Reference number must be exactly 12 digits.');
@@ -2137,6 +2355,16 @@ function renderCartPage() {
       </div>
     `;
 
+    // Jump straight to the top of the confirmation screen on mobile & desktop (prevents landing on About/footer!)
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    if (typeof container.scrollIntoView === 'function') {
+      container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     const copyOrderBtn = document.getElementById('copy-wa-order-btn');
     if (copyOrderBtn) {
       copyOrderBtn.addEventListener('click', async () => {
@@ -2184,21 +2412,21 @@ function renderAdminPage() {
     };
 
     const rowsHTML = PRODUCTS.map(p => {
-      const sizesSummary = (p.variants || []).map(v => `${v.weight}: ₹${v.price}`).join(' | ');
+      const sizesSummary = (p.variants || []).map(v => `${escapeHtml(v.weight)}: ₹${Number(v.price) || 0}`).join(' | ');
       return `
         <tr>
           <td style="width:72px;">
-            <img src="${p.image}" alt="${p.name}" style="width:56px; height:56px; object-fit:cover; border-radius:8px; border:1px solid var(--border);">
+            <img src="${escapeHtml(resolveSafeImageUrl(p.image))}" alt="${escapeHtml(p.name)}" style="width:56px; height:56px; object-fit:cover; border-radius:8px; border:1px solid var(--border);">
           </td>
           <td>
-            <strong>${p.name}</strong>
-            <div style="font-size:0.78rem; color:var(--text-muted);">${p.categoryLabel} • ${p.roastOrGrade || ''}</div>
+            <strong>${escapeHtml(p.name)}</strong>
+            <div style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(p.categoryLabel)} • ${escapeHtml(p.roastOrGrade || '')}</div>
           </td>
           <td style="font-size:0.82rem;">${sizesSummary}</td>
           <td>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline" data-admin-edit="${p.id}" style="min-height:36px; padding:0.35rem 0.8rem; font-size:0.8rem;">Edit / Change Image</button>
-              <button type="button" class="btn btn-danger" data-admin-delete="${p.id}" style="min-height:36px; padding:0.35rem 0.8rem; font-size:0.8rem;">Delete</button>
+              <button type="button" class="btn btn-outline" data-admin-edit="${Number(p.id) || 0}" style="min-height:36px; padding:0.35rem 0.8rem; font-size:0.8rem;">Edit / Change Image</button>
+              <button type="button" class="btn btn-danger" data-admin-delete="${Number(p.id) || 0}" style="min-height:36px; padding:0.35rem 0.8rem; font-size:0.8rem;">Delete</button>
             </div>
           </td>
         </tr>
@@ -2222,8 +2450,8 @@ function renderAdminPage() {
         </div>
         <div class="stat-card">
           <span>Support &amp; GoDaddy Domain</span>
-          <h3 style="font-size:1.2rem; word-break:break-all;">${STORE_CONFIG.customDomain || 'bluewellventures.in'}</h3>
-          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.3rem;">Email: <strong>${STORE_CONFIG.supportEmail}</strong></p>
+          <h3 style="font-size:1.2rem; word-break:break-all;">${escapeHtml(STORE_CONFIG.customDomain || 'bluewellventures.in')}</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.3rem;">Email: <strong>${escapeHtml(STORE_CONFIG.supportEmail)}</strong></p>
         </div>
       </div>
 
@@ -2279,25 +2507,24 @@ function renderAdminPage() {
           <form id="admin-settings-form" style="margin-top:1.25rem;">
             <div class="form-row-grid">
               <div class="form-group">
-                <label for="cfg-email">Customer Support Email</label>
-                <input type="email" id="cfg-email" class="form-control" value="${STORE_CONFIG.supportEmail || 'support@bluewellventures.in'}" required>
+                <label for="cfg-email">Customer Support Email (Locked in source)</label>
+                <input type="email" id="cfg-email" class="form-control" value="${escapeHtml(STORE_CONFIG.supportEmail || 'support@bluewellventures.in')}" readonly required>
               </div>
               <div class="form-group">
-                <label for="cfg-domain">Custom Domain (GoDaddy)</label>
-                <input type="text" id="cfg-domain" class="form-control" value="${STORE_CONFIG.customDomain || 'bluewellventures.in'}">
+                <label for="cfg-domain">Custom Domain (Locked in source)</label>
+                <input type="text" id="cfg-domain" class="form-control" value="${escapeHtml(STORE_CONFIG.customDomain || 'bluewellventures.in')}" readonly>
               </div>
             </div>
             <div class="form-group">
-              <label for="cfg-upi">Direct Merchant UPI ID (0% Fee)</label>
-              <input type="text" id="cfg-upi" class="form-control" placeholder="e.g. bluewellventures@okaxis" value="${STORE_CONFIG.upiId || ''}">
+              <label for="cfg-upi">Direct Merchant UPI ID (Locked in js/products.js)</label>
+              <input type="text" id="cfg-upi" class="form-control" value="${escapeHtml(STORE_CONFIG.upiId || '')}" readonly>
             </div>
             <div class="form-group">
-              <label for="cfg-upi-qr">Merchant UPI QR Code Image (URL or Mac Upload)</label>
-              <input type="text" id="cfg-upi-qr" class="form-control" placeholder="Paste QR image URL or upload file below" value="${(STORE_CONFIG.upiQrImage || '').replace(/"/g, '&quot;')}">
-              <label style="display:inline-block; margin-top:0.35rem; font-size:0.78rem; color:var(--primary); cursor:pointer; text-decoration:underline;">
-                📁 Upload &amp; Auto-Compress UPI QR Image from Mac
-                <input type="file" id="cfg-upi-qr-file" accept="image/*" style="display:none;">
-              </label>
+              <label for="cfg-upi-qr">Merchant UPI QR Code Image (Locked in js/products.js)</label>
+              <input type="text" id="cfg-upi-qr" class="form-control" value="${escapeHtml(STORE_CONFIG.upiQrImage || '')}" readonly>
+              <p style="margin-top:0.35rem; font-size:0.75rem; color:var(--text-muted);">
+                🔒 For security, WhatsApp number, UPI ID, and QR code cannot be changed from the browser. Update <code>OFFICIAL_STORE_IDENTITY</code> in <code>js/products.js</code> and redeploy to change them.
+              </p>
             </div>
 
             <hr style="border:none; border-top:1px solid var(--border); margin:1.25rem 0;">
@@ -2313,13 +2540,13 @@ function renderAdminPage() {
               </div>
               <div class="form-group">
                 <label for="cfg-gw-key">Publishable Key ID (Optional)</label>
-                <input type="text" id="cfg-gw-key" class="form-control" placeholder="e.g. rzp_test_..." value="${(STORE_CONFIG.gatewayPublicKey || '').replace(/"/g, '&quot;')}">
+                <input type="text" id="cfg-gw-key" class="form-control" placeholder="e.g. rzp_test_..." value="${escapeHtml(STORE_CONFIG.gatewayPublicKey || '')}">
               </div>
             </div>
             <div class="form-row-grid">
               <div class="form-group">
                 <label for="cfg-gw-create">Backend Create-Order Endpoint</label>
-                <input type="url" id="cfg-gw-create" class="form-control" placeholder="https://api.yoursite.in/api/payments/create-order" value="${(STORE_CONFIG.gatewayCreateOrderEndpoint || '').replace(/"/g, '&quot;')}">
+                <input type="url" id="cfg-gw-create" class="form-control" placeholder="https://api.yoursite.in/api/payments/create-order" value="${escapeHtml(STORE_CONFIG.gatewayCreateOrderEndpoint || '')}">
               </div>
               <div class="form-group">
                 <label for="cfg-gw-verify">Backend Verify-Signature Endpoint</label>
@@ -2364,7 +2591,7 @@ function renderAdminPage() {
             <div class="form-row-grid">
               <div class="form-group">
                 <label for="prod-name">Product Name *</label>
-                <input type="text" id="prod-name" class="form-control" required placeholder="e.g. Coorg Filter Coffee Powder" value="${editingProduct ? editingProduct.name.replace(/"/g, '&quot;') : ''}">
+                <input type="text" id="prod-name" class="form-control" required placeholder="e.g. Pure Classic" value="${editingProduct ? escapeHtml(editingProduct.name) : ''}">
               </div>
               <div class="form-group">
                 <label for="prod-cat">Category *</label>
@@ -2378,27 +2605,27 @@ function renderAdminPage() {
             <div class="form-row-grid">
               <div class="form-group">
                 <label for="prod-roast">Roast Level or Tea Grade</label>
-                <input type="text" id="prod-roast" class="form-control" placeholder="e.g. Medium-Dark Roast • 100% Arabica" value="${editingProduct ? (editingProduct.roastOrGrade || '').replace(/"/g, '&quot;') : ''}">
+                <input type="text" id="prod-roast" class="form-control" placeholder="e.g. Medium-Dark Roast • 100% Arabica" value="${editingProduct ? escapeHtml(editingProduct.roastOrGrade || '') : ''}">
               </div>
               <div class="form-group">
                 <label for="prod-origin">Estate / Origin</label>
-                <input type="text" id="prod-origin" class="form-control" placeholder="e.g. Chikmagalur, Karnataka" value="${editingProduct ? (editingProduct.origin || '').replace(/"/g, '&quot;') : ''}">
+                <input type="text" id="prod-origin" class="form-control" placeholder="e.g. Chikmagalur, Karnataka" value="${editingProduct ? escapeHtml(editingProduct.origin || '') : ''}">
               </div>
             </div>
 
             <div class="form-group">
               <label for="prod-tagline">Short Tagline *</label>
-              <input type="text" id="prod-tagline" class="form-control" required placeholder="One-sentence flavour summary" value="${editingProduct ? (editingProduct.tagline || '').replace(/"/g, '&quot;') : ''}">
+              <input type="text" id="prod-tagline" class="form-control" required placeholder="One-sentence flavour summary" value="${editingProduct ? escapeHtml(editingProduct.tagline || '') : ''}">
             </div>
 
             <div class="form-group">
               <label for="prod-notes">Tasting Notes (comma-separated)</label>
-              <input type="text" id="prod-notes" class="form-control" placeholder="Dark Chocolate, Roasted Almond, Caramel" value="${editingProduct ? (editingProduct.tastingNotes || []).join(', ') : ''}">
+              <input type="text" id="prod-notes" class="form-control" placeholder="Dark Chocolate, Roasted Almond, Caramel" value="${editingProduct ? escapeHtml((editingProduct.tastingNotes || []).join(', ')) : ''}">
             </div>
 
             <div class="form-group">
               <label for="prod-image">Product Image Path/URL or Upload New Image *</label>
-              <input type="text" id="prod-image" class="form-control" required placeholder="images/product-1-malabar.svg or https://..." value="${editingProduct ? editingProduct.image.replace(/"/g, '&quot;') : 'images/product-1-malabar.svg'}">
+              <input type="text" id="prod-image" class="form-control" required placeholder="images/labels/pure-classic.jpg or https://..." value="${editingProduct ? escapeHtml(editingProduct.image || 'images/labels/pure-classic.jpg') : 'images/labels/pure-classic.jpg'}">
               <div style="margin-top:0.45rem; display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
                 <label style="font-size:0.78rem; color:var(--primary); cursor:pointer; text-decoration:underline; margin:0;">
                   📁 Upload &amp; Auto-Compress Photo from Mac (≤800px)
@@ -2510,10 +2737,10 @@ function renderAdminPage() {
                   <tbody>
                     ${history.slice(0, 15).map((ord, idx) => `
                       <tr>
-                        <td><strong>${ord.idempotencyKey}</strong><div style="font-size:0.74rem; color:var(--text-muted);">${(ord.createdAtIso || '').slice(0, 16).replace('T', ' ')}</div></td>
-                        <td>${(ord.customer && ord.customer.name) || ''}<div style="font-size:0.76rem; color:var(--text-muted);">${(ord.customer && ord.customer.city) || ''} - ${(ord.customer && ord.customer.pincode) || ''}</div></td>
-                        <td><span class="status-badge status-confirmed">${ord.paymentCode}</span><div style="font-size:0.82rem; font-weight:700; margin-top:0.2rem;">₹${Number(ord.grandTotal || 0).toLocaleString('en-IN')}</div></td>
-                        <td style="font-size:0.8rem;">${ord.shiprocketDispatch && ord.shiprocketDispatch.awbCode ? `AWB: <code>${ord.shiprocketDispatch.awbCode}</code>` : (ord.shiprocketDispatch ? ord.shiprocketDispatch.mode : 'queued_prep')}</td>
+                        <td><strong>${escapeHtml(ord.idempotencyKey || '')}</strong><div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml((ord.createdAtIso || '').slice(0, 16).replace('T', ' '))}</div></td>
+                        <td>${escapeHtml((ord.customer && ord.customer.name) || '')}<div style="font-size:0.76rem; color:var(--text-muted);">${escapeHtml((ord.customer && ord.customer.city) || '')} - ${escapeHtml((ord.customer && ord.customer.pincode) || '')}</div></td>
+                        <td><span class="status-badge status-confirmed">${escapeHtml(ord.paymentCode || '')}</span><div style="font-size:0.82rem; font-weight:700; margin-top:0.2rem;">₹${Number(ord.grandTotal || 0).toLocaleString('en-IN')}</div></td>
+                        <td style="font-size:0.8rem;">${ord.shiprocketDispatch && ord.shiprocketDispatch.awbCode ? `AWB: <code>${escapeHtml(ord.shiprocketDispatch.awbCode)}</code>` : escapeHtml((ord.shiprocketDispatch && ord.shiprocketDispatch.mode) || 'queued_prep')}</td>
                         <td>
                           <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
                             <button type="button" class="btn btn-outline" data-copy-sr-json="${idx}" style="min-height:34px; padding:0.25rem 0.65rem; font-size:0.76rem;">Copy Shiprocket JSON</button>
@@ -2559,13 +2786,9 @@ function renderAdminPage() {
       renderAdminUI(editingProductId);
     });
 
-    // Store Settings Form Listener
+    // Store Settings Form Listener (payment identity fields stay locked to OFFICIAL_STORE_IDENTITY in js/products.js)
     document.getElementById('admin-settings-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const supportEmail = document.getElementById('cfg-email').value.trim();
-      const customDomain = document.getElementById('cfg-domain').value.trim();
-      const upiId = document.getElementById('cfg-upi').value.trim();
-      const upiQrImage = document.getElementById('cfg-upi-qr').value.trim();
       const gatewayProvider = document.getElementById('cfg-gw-provider').value;
       const gatewayPublicKey = document.getElementById('cfg-gw-key').value.trim();
       const gatewayCreateOrderEndpoint = document.getElementById('cfg-gw-create').value.trim();
@@ -2576,10 +2799,6 @@ function renderAdminPage() {
       const shiprocketCreateOrderEndpoint = document.getElementById('cfg-sr-create').value.trim();
 
       saveStoreConfig({
-        supportEmail,
-        customDomain,
-        upiId,
-        upiQrImage,
         gatewayProvider,
         gatewayPublicKey,
         gatewayCreateOrderEndpoint,
@@ -2590,7 +2809,7 @@ function renderAdminPage() {
         shiprocketCreateOrderEndpoint
       });
       setupStoreContactLinks();
-      showToast('Store, Gateway & Shiprocket settings saved!');
+      showToast('Non-payment settings saved (WhatsApp, UPI & QR remain locked in js/products.js).');
       renderAdminUI(editingProductId);
     });
 
@@ -2627,18 +2846,7 @@ function renderAdminPage() {
       });
     });
 
-    // Auto-Compressed Image Uploaders
-    const qrFileInput = document.getElementById('cfg-upi-qr-file');
-    if (qrFileInput) {
-      qrFileInput.addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const compressed = await compressImageFile(file, 600, 0.85);
-        document.getElementById('cfg-upi-qr').value = compressed;
-        showToast(`Compressed & loaded QR '${file.name}' — click Save Store Settings.`);
-      });
-    }
-
+    // Auto-Compressed Product Image Uploader (local-only in unexposed admin.html)
     const fileInput = document.getElementById('prod-image-file');
     if (fileInput) {
       fileInput.addEventListener('change', async (e) => {
@@ -2772,15 +2980,17 @@ function renderAdminPage() {
     // Bottleneck Fix #3: Download a complete, drop-in replacement `products.js` file
     document.getElementById('admin-export-js').addEventListener('click', () => {
       const exportContent = `/**\n * BLUEWELL VENTURES - MASTER CATALOG & DYNAMIC STORE CONFIGURATION\n * Auto-exported from Admin Portal\n */\n`
+        + `const LEGACY_CATALOG_STORAGE_KEYS = ['bluewell_custom_catalog_v1', 'bluewell_custom_catalog_v2'];\n`
         + `const LEGACY_CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v1';\n`
-        + `const CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v2';\n`
+        + `const CATALOG_STORAGE_KEY = 'bluewell_custom_catalog_v3';\n`
         + `const CONFIG_STORAGE_KEY = 'bluewell_store_config_v1';\n\n`
         + `const BOTTLE_PACK_OPTIONS = ${JSON.stringify(typeof BOTTLE_PACK_OPTIONS !== 'undefined' ? BOTTLE_PACK_OPTIONS : [], null, 2)};\n\n`
         + `const COFFEE_GRIND_OPTIONS = ${JSON.stringify(COFFEE_GRIND_OPTIONS, null, 2)};\n\n`
         + `const DEFAULT_PRODUCTS = ${JSON.stringify(getCatalogProducts(), null, 2)};\n\n`
-        + `const DEFAULT_STORE_CONFIG = ${JSON.stringify(getStoreConfig(), null, 2)};\n\n`
+        + `const OFFICIAL_STORE_IDENTITY = Object.freeze(${JSON.stringify(typeof OFFICIAL_STORE_IDENTITY !== 'undefined' ? OFFICIAL_STORE_IDENTITY : {}, null, 2)});\n\n`
+        + `const DEFAULT_STORE_CONFIG = Object.freeze(${JSON.stringify(getStoreConfig(), null, 2)});\n\n`
         + `const MAX_PROMO_DISCOUNT = ${typeof MAX_PROMO_DISCOUNT !== 'undefined' ? Number(MAX_PROMO_DISCOUNT) : 1000};\n\n`
-        + `const PROMO_CODES = ${JSON.stringify(typeof PROMO_CODES !== 'undefined' ? PROMO_CODES : {}, null, 2)};\n\n`
+        + `const PROMO_CODES = Object.freeze(${JSON.stringify(typeof PROMO_CODES !== 'undefined' ? PROMO_CODES : {}, null, 2)});\n\n`
         + `${getCatalogProducts.toString()}\n`
         + `${saveCatalogProducts.toString()}\n`
         + `${resetCatalogProducts.toString()}\n`
@@ -2818,6 +3028,7 @@ function renderAdminPage() {
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   refreshStoreState();
+  setupImageFallbackListener();
   setupMobileMenu();
   syncActiveNavLinks();
   setupStoreContactLinks();
@@ -2837,5 +3048,6 @@ document.addEventListener('DOMContentLoaded', () => {
   renderCartPage();
   renderAdminPage();
   setupScrollReveals();
+  setupActiveNavSwitchMicroInteraction();
   setupScrollSpyNav();
 });

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20270102">
+  <link rel="stylesheet" href="css/style.css?v=20270106">
 </head>
 <body data-store-theme="tea-house">
 
@@ -28,23 +28,24 @@
       <div class="header-main">
         <div class="header-left">
           <button type="button" class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false">☰</button>
-          <ul class="nav-links">
+          <ul class="nav-links nav-links-side nav-links-left">
             <li><a href="index.html">Home</a></li>
-            <li><a href="shop.html" class="active">Shop All</a></li>
-            <li><a href="shop.html?cat=coffee">Coffee Powder</a></li>
-            <li><a href="index.html#sizes">Bottle Sizes</a></li>
-            <li><a href="about.html">Our Story</a></li>
-            <li><a href="contact.html">Contact</a></li>
+            <li><a href="shop.html" class="active">Shop</a></li>
+            <li><a href="index.html#sizes">Sizes</a></li>
           </ul>
         </div>
         <div class="header-center">
           <a href="index.html" class="brand-logo" aria-label="Bluewell Ventures home">
-            <img src="assets/bluewell-logo.png?v=20270102" alt="Bluewell leaf emblem, wordmark, and trademark">
+            <img src="assets/bluewell-logo.png?v=20270106" alt="Bluewell Ventures logo">
           </a>
         </div>
         <div class="nav-actions">
-          <button type="button" class="icon-action-btn" data-open-search aria-label="Search blends">🔍</button>
-          <a href="cart.html" class="cart-icon-btn" aria-label="View Shopping Bag">
+          <ul class="nav-links nav-links-side nav-links-right">
+            <li><a href="about.html">Story</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+          <button type="button" class="icon-action-btn" data-open-search aria-label="Search flavors">🔍</button>
+          <a href="cart.html" class="cart-icon-btn" aria-label="View Tasting Bag">
             🛒
             <span class="cart-badge">0</span>
           </a>
@@ -56,16 +57,18 @@
   <div class="mobile-overlay"></div>
   <aside class="mobile-nav" aria-label="Mobile Navigation">
     <div class="mobile-nav-header">
-      <span class="brand-logo">Bluewell<span>™</span></span>
-      <button type="button" class="close-menu-btn" aria-label="Close navigation menu">✕</button>
+      <a href="index.html" class="brand-logo" aria-label="Bluewell Ventures home">
+        <img src="assets/bluewell-logo.png?v=20270106" alt="Bluewell Ventures logo" style="height:36px;">
+      </a>
+      <button type="button" class="close-menu-btn" aria-label="Close menu">×</button>
     </div>
     <ul class="mobile-nav-links">
       <li><a href="index.html">Home</a></li>
-      <li><a href="shop.html" class="active">Shop All Blends</a></li>
-      <li><a href="shop.html">Freeze Dried Coffee</a></li>
+      <li><a href="shop.html" class="active">All 4 Flavors</a></li>
       <li><a href="index.html#sizes">Glass Bottle Sizes</a></li>
       <li><a href="about.html">Our Story</a></li>
-      <li><a href="contact.html">Support &amp; Contact</a></li>
+      <li><a href="cart.html">Tasting Bag</a></li>
+      <li><a href="contact.html">Contact</a></li>
     </ul>
   </aside>
 
@@ -96,7 +99,7 @@
       <div class="footer-grid">
         <div class="footer-col">
           <h4>Bluewell Ventures™</h4>
-          <p style="font-size:0.9rem; line-height: 1.7;">Artisanal Indian coffee powders and single-estate whole-leaf teas crafted for discerning home brewers.</p>
+          <p style="font-size:0.9rem; line-height: 1.7;">Freeze-dried 100% pure Arabica instant coffee in reusable transparent glass bottles (50g–500g).</p>
           <p style="margin-top:0.85rem; font-size:0.84rem;">Support Email: <a href="mailto:support@bluewellventures.in" data-store-email style="text-decoration:underline;">support@bluewellventures.in</a></p>
         </div>
         <div class="footer-col">
@@ -134,8 +137,8 @@
     </div>
   </footer>
 
-  <script src="js/products.js?v=20270102"></script>
-  <script src="js/backend-client.js?v=20270102"></script>
-  <script src="js/main.js?v=20270102"></script>
+  <script src="js/products.js?v=20270106"></script>
+  <script src="js/backend-client.js?v=20270106"></script>
+  <script src="js/main.js?v=20270106"></script>
 </body>
 </html>

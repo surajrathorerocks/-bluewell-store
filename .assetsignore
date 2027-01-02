@@ -1,0 +1,19 @@
+# Exclude internal, admin, docs, legacy unused SVGs, and raw source screenshots from Cloudflare Workers Static Assets
+admin.html
+AUDIT.md
+PROJECT_BRIEF.md
+README.md
+CNAME
+.gitignore
+backend/
+docs/
+images/*.png
+images/estate-coffee-plants.svg
+images/estate-tea-garden.svg
+images/hero-filter-coffee.svg
+images/kahwa-botanical-brew.svg
+images/product-1-malabar.svg
+images/product-2-darjeeling.svg
+images/product-3-chikmagalur.svg
+images/product-4-kahwa.svg
+*.DS_Store
